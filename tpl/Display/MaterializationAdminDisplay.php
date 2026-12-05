@@ -40,30 +40,11 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 		line-height: 1.45;
 	}
 
-	.datahawk-materialization-toolbar,
-	.datahawk-materialization-panel,
-	.datahawk-materialization-output {
-		margin: 12px 0;
-		padding: 10px 12px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-	}
 
-	.datahawk-materialization-toolbar {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		flex-wrap: wrap;
-	}
-
-	.datahawk-materialization-scope {
-		min-width: 220px;
-		padding: 6px 8px;
-	}
 
 	.datahawk-materialization-cards {
 		display: grid;
+		min-width: 0;
 		grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 		gap: 10px;
 		margin: 12px 0;
@@ -109,13 +90,15 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 		background: #f5f5f5;
 	}
 
-	.datahawk-materialization-button-primary {
+	.datahawk-materialization-button-primary,
+	.mg-zone .mg-button.datahawk-materialization-button-primary {
 		background: #2f5d91;
 		border-color: #2f5d91;
 		color: #fff;
 	}
 
-	.datahawk-materialization-button-primary:hover {
+	.datahawk-materialization-button-primary:hover,
+	.mg-zone .mg-button.datahawk-materialization-button-primary:hover {
 		background: #284f7c;
 	}
 
@@ -125,86 +108,18 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 		font-size: 12px;
 	}
 
-	.datahawk-materialization-grid .datahawk-materialization-panel-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		margin-bottom: 10px;
-	}
 
 	.datahawk-materialization-grid .datahawk-materialization-grid-root {
-		min-height: 120px;
-	}
-
-	.datahawk-materialization-grid .datahawk-materialization-grid-panel {
-		display: flex;
-		align-items: center;
-		flex-wrap: nowrap;
-		gap: 8px;
 		min-width: 0;
 		width: 100%;
-		padding: 8px 10px;
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		overflow-x: auto;
 	}
 
-	.datahawk-materialization-grid .datahawk-materialization-grid-main {
-		border: 1px solid #e2e2e2;
-		border-radius: 8px;
-		background: #fff;
-		padding: 4px 0;
-	}
 
-	.datahawk-materialization-grid .mg-control-group {
-		flex-direction: row;
-		align-items: center;
-		gap: 6px;
-		min-width: auto;
-	}
 
-	.datahawk-materialization-grid .mg-label {
-		white-space: nowrap;
-		color: #666;
-		font-size: 12px;
-	}
 
-	.datahawk-materialization-grid .mg-input,
-	.datahawk-materialization-grid .mg-select,
-	.datahawk-materialization-grid .mg-button {
-		min-height: 28px;
-		font-size: 13px;
-	}
 
-	.datahawk-materialization-grid input[type="search"].mg-input {
-		width: 320px;
-	}
 
-	.datahawk-materialization-grid .mg-table-scroll {
-		height: 560px;
-		overflow: auto;
-		padding-bottom: 4px;
-	}
 
-	.datahawk-materialization-grid .mg-table thead th {
-		position: sticky;
-		top: 0;
-		z-index: 12;
-		background: #fff;
-	}
-
-	.datahawk-materialization-grid .mg-table th,
-	.datahawk-materialization-grid .mg-table td {
-		padding: 6px 8px;
-		font-size: 13px;
-		vertical-align: top;
-	}
-
-	.datahawk-materialization-muted {
-		color: #666;
-	}
 
 	.datahawk-materialization-code {
 		font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
@@ -212,43 +127,10 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 		word-break: break-word;
 	}
 
-	.datahawk-materialization-pill {
-		display: inline-flex;
-		align-items: center;
-		padding: 1px 6px;
-		border: 1px solid #d6d6d6;
-		border-radius: 999px;
-		background: #fafafa;
-		font-size: 11px;
-		line-height: 1.35;
-		color: #444;
-		white-space: nowrap;
-	}
 
-	.datahawk-materialization-pill-success,
-	.datahawk-materialization-pill-current,
-	.datahawk-materialization-pill-due {
-		background: #eef7ee;
-		border-color: #bddfbd;
-	}
 
-	.datahawk-materialization-pill-failed {
-		background: #fff0f0;
-		border-color: #e4b9b9;
-		color: #8a1f1f;
-	}
 
-	.datahawk-materialization-pill-running {
-		background: #edf6ff;
-		border-color: #c3dff5;
-	}
 
-	.datahawk-materialization-pill-disabled,
-	.datahawk-materialization-pill-old {
-		background: #f2f2f2;
-		border-color: #d4d4d4;
-		color: #666;
-	}
 
 	.datahawk-materialization-output {
 		font-size: 13px;
@@ -274,17 +156,16 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 		<?php echo htmlspecialchars($t('intro', 'DataHawk materialization status based on configured manifests, the registry, recent runs and generated physical tables.'), ENT_QUOTES); ?>
 	</p>
 
-	<div class="datahawk-materialization-toolbar">
-		<label for="datahawk-materialization-scope"><?php echo htmlspecialchars($t('reporting_scope', 'Reporting'), ENT_QUOTES); ?></label>
-		<select id="datahawk-materialization-scope" class="datahawk-materialization-scope"></select>
-		<button type="button" class="datahawk-materialization-button" id="datahawk-materialization-reload"><?php echo htmlspecialchars($t('reload', 'Reload'), ENT_QUOTES); ?></button>
-		<button type="button" class="datahawk-materialization-button datahawk-materialization-button-primary" id="datahawk-materialization-refresh-due"><?php echo htmlspecialchars($t('refresh_due', 'Refresh due'), ENT_QUOTES); ?></button>
-		<button type="button" class="datahawk-materialization-button" id="datahawk-materialization-refresh-all"><?php echo htmlspecialchars($t('refresh_all', 'Refresh all'), ENT_QUOTES); ?></button>
+	<div id="datahawk-materialization-cards" class="datahawk-materialization-cards"></div>
+	<div class="mg-inline-buttons" id="datahawk-materialization-toolbar">
+		<select id="datahawk-materialization-scope" class="mg-select" aria-label="<?php echo htmlspecialchars($t('reporting_scope', 'Reporting'), ENT_QUOTES); ?>"></select>
+		<button type="button" class="mg-button" id="datahawk-materialization-reload"><?php echo htmlspecialchars($t('reload', 'Reload'), ENT_QUOTES); ?></button>
+		<button type="button" class="mg-button datahawk-materialization-button-primary" id="datahawk-materialization-refresh-due"><?php echo htmlspecialchars($t('refresh_due', 'Refresh due'), ENT_QUOTES); ?></button>
+		<button type="button" class="mg-button" id="datahawk-materialization-refresh-all"><?php echo htmlspecialchars($t('refresh_all', 'Refresh all'), ENT_QUOTES); ?></button>
 	</div>
 
-	<div id="datahawk-materialization-cards" class="datahawk-materialization-cards"></div>
 	<div id="datahawk-materialization-content" class="datahawk-materialization-grid"></div>
-	<div id="datahawk-materialization-output" class="datahawk-materialization-output"></div>
+	<div id="datahawk-materialization-output" class="datahawk-materialization-output mg-action-status" role="status"></div>
 </div>
 
 <script>
@@ -303,11 +184,14 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 		const cardsElement = document.getElementById('datahawk-materialization-cards');
 		const outputElement = document.getElementById('datahawk-materialization-output');
 		const scopeElement = document.getElementById('datahawk-materialization-scope');
-		const gridInstances = new Map();
+		const toolbar = document.getElementById('datahawk-materialization-toolbar');
+		const toolbarControls = Array.from(toolbar.children);
+		let gridInstance = null;
 
 		let currentPage = null;
 		let activeScope = '';
 		let modularGridModulePromise = null;
+		let cellPresentation;
 
 		function getText(value, placeholder = '-') {
 			if(value === null || value === undefined || value === '') {
@@ -357,16 +241,14 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 			return button;
 		}
 
-		function createPill(value, variant = '') {
-			const pill = document.createElement('span');
-			pill.className = ('datahawk-materialization-pill ' + (variant ? 'datahawk-materialization-pill-' + variant : '')).trim();
-			pill.textContent = getText(value);
-
-			return pill;
+		function createPill(value, status) {
+			return cellPresentation.createStatusPill(getText(value), status);
 		}
 
-		function code(value) {
-			return createElement('span', 'datahawk-materialization-code', getText(value));
+		function code(value, icon = false) {
+			const label = cellPresentation.createCellLabel(getText(value), { icon });
+			label.classList.add('datahawk-materialization-code');
+			return label;
 		}
 
 		function createStatusPill(status) {
@@ -391,7 +273,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 		}
 
 		function actionButton(row) {
-			const button = createButton(tr('refresh', 'Refresh'), 'datahawk-materialization-button-small');
+			const button = cellPresentation.addControlIcon(createButton(tr('refresh', 'Refresh'), 'datahawk-materialization-button-small'), 'arrow-clockwise');
 			button.addEventListener('click', () => {
 				refreshManifest(getText(row.scope, ''), getText(row.id, '')).catch((error) => setOutput(tr('refresh_failed', 'Refresh failed:') + ' ' + getText(error && error.message, String(error))));
 			});
@@ -436,7 +318,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 			activeScope = getText(response.reportingScope, '');
 			renderScopeSelector(response.reportingScopes || [], activeScope);
 			renderPage(response);
-			await initGrids(response);
+			await initGridForPage();
 			setOutput(tr('loaded_at', 'Loaded materialization data at %s').replace('%s', getText(new Date().toLocaleString())));
 		}
 
@@ -455,7 +337,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 				activeScope = getText(page.reportingScope, '');
 				renderScopeSelector(page.reportingScopes || [], activeScope);
 				renderPage(page);
-				await initGrids(page);
+				await initGridForPage();
 			}
 			else {
 				await loadPage();
@@ -480,7 +362,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 				activeScope = getText(page.reportingScope, '');
 				renderScopeSelector(page.reportingScopes || [], activeScope);
 				renderPage(page);
-				await initGrids(page);
+				await initGridForPage();
 			}
 			else {
 				await loadPage();
@@ -502,7 +384,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 					return;
 				}
 
-				const option = createElement('option', '', getText(scope && scope.label, value));
+				const option = createElement('option', '', tr('reporting_scope', 'Reporting') + ': ' + getText(scope && scope.label, value));
 				option.value = value;
 				options.push(option);
 			});
@@ -513,27 +395,15 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 
 		function renderPage(page) {
 			renderCards(page.overview || {});
-			gridInstances.clear();
+			toolbar.append(...toolbarControls);
+			contentElement.before(toolbar);
+			if (gridInstance) gridInstance.destroy();
+			gridInstance = null;
 
-			const definitions = getGridDefinitions(page);
-			const wrapper = document.createDocumentFragment();
-
-			definitions.forEach((definition) => {
-				const panel = createElement('div', 'datahawk-materialization-panel');
-				const header = createElement('div', 'datahawk-materialization-panel-header');
-				header.appendChild(createElement('h2', '', definition.title));
-
-				if(definition.description) {
-					header.appendChild(createElement('div', 'datahawk-materialization-muted', definition.description));
-				}
-
-				panel.appendChild(header);
-				panel.appendChild(createElement('div', 'datahawk-materialization-grid-root', '', null));
-				panel.lastChild.id = definition.rootId;
-				wrapper.appendChild(panel);
-			});
-
-			contentElement.replaceChildren(wrapper);
+			const definition = getGridDefinition();
+			const root = createElement('div', 'datahawk-materialization-grid-root');
+			root.id = definition.rootId;
+			contentElement.replaceChildren(root);
 		}
 
 		function renderCards(overview) {
@@ -560,28 +430,46 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 			});
 		}
 
-		function getGridDefinitions(page) {
+		function getGridDefinition() {
 			if(VIEW_NAME === 'registry') {
-				return [registryGridDefinition('registry')];
+				return registryGridDefinition('registry');
 			}
 
 			if(VIEW_NAME === 'runs') {
-				return [runGridDefinition('runs')];
+				return runGridDefinition('runs');
 			}
 
 			if(VIEW_NAME === 'tables') {
-				return [tableGridDefinition('tables')];
+				return tableGridDefinition('tables');
 			}
 
 			if(VIEW_NAME === 'manifests') {
-				return [manifestGridDefinition('manifests', true)];
+				return manifestGridDefinition('manifests', true);
 			}
 
-			return [
-				manifestGridDefinition('overview_due', false, tr('due_materializations', 'Due materializations'), tr('due_materializations_description', 'Only manifests that are currently due.')),
-				manifestGridDefinition('overview_manifests', false, tr('manifests', 'Manifests'), tr('manifests_description', 'Configured materializations and current state.')),
-				runGridDefinition('overview_runs', tr('runs', 'Runs'), tr('runs_description', 'All materialization builds.'))
-			];
+			return manifestGridDefinition('overview_due', false);
+		}
+
+		function textFilter(key, label, placeholder = label) {
+			return { key, label, type: 'text', placeholder };
+		}
+
+		function selectFilter(key, label, choices) {
+			return {
+				key, label, type: 'select',
+				options: [
+					{ value: '', label: label + ': ' + tr('filter_any_value', 'Any') },
+					...choices.map(([value, caption]) => ({ value, label: label + ': ' + caption }))
+				]
+			};
+		}
+
+		function booleanFilter(key, label) {
+			return selectFilter(key, label, [['1', tr('value_yes', 'yes')], ['0', tr('value_no', 'no')]]);
+		}
+
+		function statusFilter(key, values) {
+			return selectFilter(key, tr('status', 'Status'), values.map(value => [value, tr('status_' + value, value)]));
 		}
 
 		function manifestGridDefinition(gridView, detailed = true, title = tr('manifests', 'Manifests'), description = '') {
@@ -610,7 +498,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 					width: 230,
 					sortType: 'string',
 					render(value) {
-						return code(value);
+						return code(value, 'file-earmark-text');
 					}
 				},
 				{
@@ -680,6 +568,11 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 				defaultSortKey: 'priority',
 				defaultSortDirection: 'asc',
 				searchPlaceholder: tr('search_manifests', 'Search manifests, tables or schedule'),
+				filters: [
+					textFilter('id', tr('manifest', 'Manifest')),
+					textFilter('logical_table', tr('logical_table', 'Logical table')),
+					...(detailed ? [booleanFilter('enabled', tr('enabled', 'Enabled')), booleanFilter('is_due', tr('due', 'Due'))] : [])
+				],
 				pageSize: 50
 			};
 		}
@@ -693,6 +586,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 				defaultSortKey: 'logical_table',
 				defaultSortDirection: 'asc',
 				searchPlaceholder: tr('search_registry', 'Search registry'),
+				filters: [textFilter('logical_table', tr('logical_table', 'Logical table')), textFilter('physical_table', tr('physical_table', 'Physical table')), booleanFilter('is_current', tr('current', 'Current')), textFilter('status', tr('status', 'Status'))],
 				pageSize: 50,
 				columns: [
 					{
@@ -728,7 +622,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 						width: 420,
 						sortType: 'string',
 						render(value) {
-							return code(value);
+							return code(value, 'table');
 						}
 					},
 					{
@@ -749,7 +643,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 						width: 120,
 						sortType: 'string',
 						render(value) {
-							return createPill(tr('status_' + getText(value, 'unknown'), getText(value)), value === 'published' ? 'success' : '');
+							return createPill(tr('status_' + getText(value, 'unknown'), getText(value)), value);
 						}
 					}
 				]
@@ -765,6 +659,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 				defaultSortKey: 'id',
 				defaultSortDirection: 'desc',
 				searchPlaceholder: tr('search_runs', 'Search runs, messages or manifests'),
+				filters: [textFilter('manifest_id', tr('manifest', 'Manifest')), statusFilter('status', ['running', 'success', 'failed', 'skipped']), textFilter('message', tr('message', 'Message'))],
 				pageSize: 50,
 				columns: [
 					{
@@ -791,7 +686,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 						width: 220,
 						sortType: 'string',
 						render(value) {
-							return code(value);
+							return code(value, 'file-earmark-text');
 						}
 					},
 					{
@@ -840,6 +735,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 				defaultSortKey: 'table_name',
 				defaultSortDirection: 'asc',
 				searchPlaceholder: tr('search_tables', 'Search materialized tables'),
+				filters: [textFilter('table_name', tr('table', 'Table')), textFilter('logical_table', tr('logical_table', 'Logical table')), booleanFilter('is_current', tr('current', 'Current'))],
 				pageSize: 50,
 				columns: [
 					{
@@ -866,7 +762,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 						width: 420,
 						sortType: 'string',
 						render(value) {
-							return code(value);
+							return code(value, 'table');
 						}
 					},
 					{
@@ -903,11 +799,18 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 			};
 		}
 
-		async function initGrids(page) {
-			const definitions = getGridDefinitions(page);
+		async function initGridForPage() {
+			const definition = getGridDefinition();
 			const module = await loadModularGridModule();
+			cellPresentation = module;
+			if (toolbarControls[0] === scopeElement) {
+				toolbarControls[0] = module.createIconControl(scopeElement, 'folder');
+				module.addControlIcon(toolbarControls[1], 'arrow-clockwise');
+				module.addControlIcon(toolbarControls[2], 'arrow-repeat');
+				module.addControlIcon(toolbarControls[3], 'arrow-repeat');
+			}
 
-			await Promise.all(definitions.map((definition) => initGrid(module, definition)));
+			await initGrid(module, definition);
 		}
 
 		async function initGrid(module, definition) {
@@ -924,9 +827,12 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 				ColumnVisibilityPlugin,
 				HeaderMenuPlugin,
 				InfoPlugin,
+				ActionStatusPlugin,
 				ModularGrid,
 				ResetPlugin,
+				RowActionsPlugin,
 				SearchPlugin,
+				FiltersPlugin,
 				SessionStoragePlugin,
 				InfiniteScrollPlugin
 			} = module;
@@ -957,11 +863,20 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 								type: sortTypes[sortKey] || 'string'
 							}
 						],
-						filters: {}
+						filters: grid ? grid.getState().filters : {}
 					};
 				}
 			});
 
+			const toolbarPlugin = {
+				name: 'materializationActions',
+				layoutContributions: toolbarControls.map((control, index) => ({
+					zone: 'topLine1', order: 5 + index,
+					render() {
+						return control;
+					}
+				}))
+			};
 			grid = new ModularGrid('#' + definition.rootId, {
 				strings: MODULAR_GRID_STRINGS,
 				layout: buildGridLayout(),
@@ -969,7 +884,7 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 				dataMode: 'server',
 				server: {
 					searchDebounceMs: 220,
-					watchStateKeys: ['query']
+					watchStateKeys: ['query', 'filters']
 				},
 				features: {
 					paging: false
@@ -980,10 +895,14 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 					direction: definition.defaultSortDirection || 'asc'
 				},
 				plugins: [
+					toolbarPlugin,
+					ActionStatusPlugin,
 					SearchPlugin,
+					FiltersPlugin,
 					HeaderMenuPlugin,
 					InfoPlugin,
 					ColumnVisibilityPlugin,
+					RowActionsPlugin,
 					ResetPlugin,
 					SessionStoragePlugin,
 					InfiniteScrollPlugin
@@ -995,24 +914,25 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 						label: tr('search', 'Search'),
 						placeholder: definition.searchPlaceholder || tr('search', 'Search')
 					},
+					filters: { zone: 'filters', order: 10, fields: definition.filters, showClearButton: false },
 					headerMenu: {
 						showSortActions: true,
 						showClearSortAction: true,
 						showHideColumnAction: true
 					},
-					columnVisibility: {
-						zone: ''
-					},
+					columnVisibility: { zone: '' },
+					rowActions: { headerMenu: { enabled: true, items: [{ type: 'columnVisibility', label: MODULAR_GRID_STRINGS.columns, showReset: true, resetLabel: MODULAR_GRID_STRINGS.resetColumns }] } },
 					reset: {
 						zone: 'topLine1',
 						order: 30,
 						label: tr('reset', 'Reset'),
-						sections: ['query', 'columns']
+						sections: ['query', 'filters', 'columns']
 					},
 					sessionStorage: {
 						key: 'datahawk-materialization-grid-' + definition.gridView + '-v2',
 						sections: ['query', 'columns']
 					},
+					actionStatus: { zone: 'statusZone', order: 20, element: outputElement },
 					info: {
 						zone: 'statusZone',
 						order: 10,
@@ -1027,15 +947,10 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 				columns: normalizeColumns(definition.columns)
 			});
 
-			gridInstances.set(definition.gridView, grid);
-
-			if(typeof grid.on === 'function') {
-				grid.on('data:appended', ({appendedCount, totalLoaded}) => {
-					setOutput(tr('loaded_more_rows', 'Loaded %s more rows. %s rows are currently loaded.').replace('%s', String(appendedCount || 0)).replace('%s', String(totalLoaded || 0)));
-				});
-			}
+			gridInstance = grid;
 
 			await grid.init();
+			toolbar.remove();
 		}
 
 		function buildGridLayout() {
@@ -1045,18 +960,17 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 				children: [
 					{
 						type: 'zone',
-						key: 'topLine1',
-						className: 'datahawk-materialization-grid-panel'
+						key: 'topLine1'
 					},
+					{ type: 'zone', key: 'filters' },
 					{
 						type: 'view',
 						key: 'main',
-						className: 'datahawk-materialization-grid-main'
+						className: 'mg-admin-table-view'
 					},
 					{
 						type: 'zone',
-						key: 'statusZone',
-						className: 'datahawk-materialization-grid-panel'
+						key: 'statusZone'
 					}
 				]
 			};

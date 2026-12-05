@@ -374,3 +374,21 @@ The matching feature is checked on materialization display HTML/JSON entry
 points; this adds no database, retains no separate grant cache and does not
 change manifest/table/run retention. Other access to underlying data must
 continue to be controlled at its owning query/backend boundary.
+
+The frameless ModularGrid zone styling changes only presentation in the
+consuming templates. It does not change their data processing, storage,
+retention, recipients or network requests.
+
+
+The ModularGrid zone and footer changes are presentation-only. The shared page-wide status remains page-owned and visible. Duplicate browser
+record-count updates are removed in favor of the existing InfoPlugin.
+No new network calls, storage, recipients or data retention are introduced.
+
+
+### Administrative grid layout refinement
+
+The materialization tabs retain their existing scope, query and refresh operations and session-storage configuration. The existing toolbar is moved into the first grid contribution without duplicating its state; no new data flow, persistence or recipient is introduced by the layout change.
+
+### Grid data presentation
+
+Each materialization tab now renders one grid. The overview retains its KPI data and due-materialization grid; the manifest and run lists are available in their own tabs. The new configured filters send values for existing supported fields to the existing authorized grid endpoint. Filter values are held in the grid state; no new persistent storage sections, recipients or authorization decisions are introduced.

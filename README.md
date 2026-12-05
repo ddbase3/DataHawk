@@ -265,3 +265,8 @@ under `src/SettingsTab/`, and all labels and descriptions under
 `DataHawk/lang/Settings/`. `IClassMap` discovers the entries and the existing
 `IAuthorizationService` determines availability. Materialization displays
 check the corresponding tab feature before HTML/JSON operations.
+
+
+### Administration UI layout
+
+Materialization overview, manifests, registry, runs and tables share the same template and standard ModularGrid table viewport. KPI cards precede the grid; the scope and refresh actions are contributed to its full-width top zone. Each tab has one grid, one heading and one status zone. The materialization overview shows only due materializations; manifests and runs remain in their dedicated tabs. All five tabs configure the existing FiltersPlugin for supported server-side filter fields. Filters are passed through the existing grid request and reset through the shared command; no independent filter state or new persistence is introduced.
