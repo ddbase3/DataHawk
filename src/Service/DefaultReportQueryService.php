@@ -87,6 +87,9 @@ class DefaultReportQueryService implements IQueryService {
 			}
 
 			$rows = $this->database->multiQuery($sqlQuery->sql);
+			if ($this->database->isError()) {
+				throw new \RuntimeException($this->database->errorMessage());
+			}
 			$affectedRows = $this->database->affectedRows();
 
 		} catch (\Throwable $e) {

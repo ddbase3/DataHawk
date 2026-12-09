@@ -392,3 +392,5 @@ The materialization tabs retain their existing scope, query and refresh operatio
 ### Grid data presentation
 
 Each materialization tab now renders one grid. The overview retains its KPI data and due-materialization grid; the manifest and run lists are available in their own tabs. The new configured filters send values for existing supported fields to the existing authorized grid endpoint. Filter values are held in the grid state; no new persistent storage sections, recipients or authorization decisions are introduced.
+
+Database read errors use the existing diagnostic result even when the driver returns an empty row list. SQL diagnostics may contain query values; consumers must not expose them to unauthorized users or logs. No new recipients, storage or retention are introduced.
