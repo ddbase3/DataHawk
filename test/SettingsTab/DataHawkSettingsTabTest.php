@@ -37,4 +37,28 @@ final class DataHawkSettingsTabTest extends TestCase {
 		self::assertSame('Settings', $tab->getLabel());
 		self::assertSame('Settings', $tab->getDescription());
 	}
+
+	public function testReportingLabelsAreTranslatedInEverySettingsCatalog(): void {
+		$files = glob(dirname(__DIR__, 2) . '/lang/Settings/*.ini');
+		self::assertNotEmpty($files);
+		foreach ($files as $file) {
+			$catalog = parse_ini_file($file, true, INI_SCANNER_RAW);
+			self::assertIsArray($catalog);
+			$section = $catalog['datahawksettingstab'];
+			self::assertNotSame('', trim($section['label']));
+			self::assertNotSame('', trim($section['description']));
+			self::assertStringNotContainsString('DataHawk', $section['label']);
+			self::assertStringNotContainsString('DataHawk', $section['description']);
+			$language = basename($file, '.ini');
+			if ($language === 'en') self::assertSame('Reporting', $section['label']);
+			if ($language === 'de') self::assertSame('Berichte', $section['label']);
+			$translation = $this->createStub(ITranslation::class);
+			$translation->method('translate')->willReturnCallback(
+				static fn(string $set, string $name, string $key): string => $catalog[$name][$key]
+			);
+			$tab = new DataHawkSettingsTab($translation);
+			self::assertSame($section['label'], $tab->getLabel());
+			self::assertSame($section['description'], $tab->getDescription());
+		}
+	}
 }

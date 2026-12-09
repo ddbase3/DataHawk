@@ -260,7 +260,9 @@ Example: `{"type":"fld","table":"attributes","tablealias":"department","field":"
 
 ## Discoverable Settings entries
 
-DataHawk owns its materialization settings tabs and their feature definitions
+The DataHawk-owned settings group is labeled Reporting (German: Berichte).
+Its technical identifier `datahawksettingstab` and existing child tabs remain
+unchanged. DataHawk owns its materialization settings tabs and their feature definitions
 under `src/SettingsTab/`, and all labels and descriptions under
 `DataHawk/lang/Settings/`. `IClassMap` discovers the entries and the existing
 `IAuthorizationService` determines availability. Materialization displays
