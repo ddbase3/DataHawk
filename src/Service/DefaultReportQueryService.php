@@ -22,15 +22,19 @@ use Base3\CoreFoundation\Api\IContainer;
 use Base3\CoreFoundation\Database\Api\IDatabase;
 use Base3\ResourceFoundation\Api\IQueryCompiler;
 use Base3\ResourceFoundation\Api\IQuerySchemaProvider;
-use Base3\ResourceFoundation\Api\IQueryService;
+use Base3\DataHawk\Api\ITransactionalQueryService;
 use Base3\ResourceFoundation\Dto\QueryResult;
 use Base3\ResourceFoundation\Dto\TableMetadata;
 use Base3\ResourceFoundation\Exception\AccessDeniedException;
 use Base3\ResourceFoundation\Exception\QueryValidationException;
 
-class DefaultReportQueryService implements IQueryService {
+class DefaultReportQueryService implements ITransactionalQueryService {
 
 	private IDatabase $database;
+	private bool $transactionActive = false;
+	private bool $rollbackOnly = false;
+	private array $commitObservers = [];
+	private array $rollbackObservers = [];
 
 	public function __construct(
 		private IQuerySchemaProvider $schemaProvider,
@@ -60,6 +64,7 @@ class DefaultReportQueryService implements IQueryService {
 			return $this->executeTransaction($queryJson);
 		}
 
+		if (!empty($queryJson['for_update']) && !$this->transactionActive) throw new QueryValidationException('Locking reads require an active transaction.');
 		$sqlQuery = $this->querycompiler->compile($queryJson);
 
 		$type = (string)($queryJson['type'] ?? 'select');
@@ -93,6 +98,7 @@ class DefaultReportQueryService implements IQueryService {
 			$affectedRows = $this->database->affectedRows();
 
 		} catch (\Throwable $e) {
+			if ($this->transactionActive) $this->rollbackOnly = true;
 			return new QueryResult([], [], $sqlQuery->sql . "\n\n❌ DB Error: " . $e->getMessage(), false, $affectedRows, $insertId);
 		}
 
@@ -148,57 +154,84 @@ class DefaultReportQueryService implements IQueryService {
 		], true);
 	}
 
-	private function executeTransaction(array $queryJson): QueryResult {
-		$queries = $queryJson['queries'] ?? null;
-		if (!is_array($queries) || empty($queries)) {
-			throw new QueryValidationException("Transaction query requires a non-empty 'queries' array.");
+	public function runInTransaction(callable $operation): mixed {
+		if ($this->transactionActive) {
+			try {
+				return $operation();
+			} catch (\Throwable $e) {
+				$this->rollbackOnly = true;
+				throw $e;
+			}
 		}
-
 		$this->database->connect();
 		$this->database->beginTransaction();
-
-		$lastResult = null;
-		$totalAffected = 0;
-		$lastInsertId = null;
-
+		$this->transactionActive = true;
+		$this->rollbackOnly = false;
 		try {
-			foreach ($queries as $subQuery) {
-				if (!is_array($subQuery) || empty($subQuery['type'])) {
-					throw new QueryValidationException("Each transaction subquery must be a query array with a 'type'.");
-				}
-
-				$result = $this->executeQuery($subQuery);
-
-				$debugSql = $result->debugSql ?? '';
-				if ($debugSql !== '' && str_contains($debugSql, '❌ DB Error:')) {
-					throw new \RuntimeException("Transaction subquery failed:\n" . $debugSql);
-				}
-
-				$lastResult = $result;
-
-				if (is_int($result->affectedRows)) {
-					$totalAffected += $result->affectedRows;
-				}
-
-				if (($subQuery['type'] ?? null) === 'insert' && $result->insertId !== null) {
-					$lastInsertId = $result->insertId;
-				}
-			}
-
+			$result = $operation();
+			if ($this->rollbackOnly) throw new \RuntimeException('Transaction marked rollback-only.');
 			$this->database->commit();
 		} catch (\Throwable $e) {
-			$this->database->rollback();
+			$failure = null;
+			try {
+				$this->database->rollback();
+			} catch (\Throwable $rollbackError) {
+				$failure = $rollbackError;
+			}
+			$observers = array_reverse($this->rollbackObservers);
+			$this->resetTransaction();
+			foreach ($observers as $observer) {
+				try { $observer(); } catch (\Throwable $restoreError) { $failure ??= $restoreError; }
+			}
+			if ($failure !== null) throw new \RuntimeException('Transaction rollback or resource restoration failed.', 0, $failure);
 			throw $e;
 		}
-
-		if ($lastResult === null) {
-			return new QueryResult([], [], null, false, 0, null);
+		$observers = $this->commitObservers;
+		$this->resetTransaction();
+		foreach ($observers as $observer) {
+			try { $observer(); } catch (\Throwable $e) { error_log('DataHawk post-commit observer failed: ' . $e::class); }
 		}
+		return $result;
+	}
 
-		$lastResult->affectedRows = $totalAffected;
-		$lastResult->insertId = $lastInsertId;
+	public function afterCommit(callable $operation): void {
+		if ($this->transactionActive) $this->commitObservers[] = $operation;
+		else $operation();
+	}
 
-		return $lastResult;
+	public function afterRollback(callable $operation): void {
+		if (!$this->transactionActive) throw new \LogicException('No active transaction.');
+		$this->rollbackObservers[] = $operation;
+	}
+
+	private function resetTransaction(): void {
+		$this->transactionActive = false;
+		$this->rollbackOnly = false;
+		$this->commitObservers = [];
+		$this->rollbackObservers = [];
+	}
+
+	private function executeTransaction(array $queryJson): QueryResult {
+		$queries = $queryJson['queries'] ?? null;
+		if (!is_array($queries) || empty($queries)) throw new QueryValidationException("Transaction query requires a non-empty 'queries' array.");
+		return $this->runInTransaction(function() use ($queries): QueryResult {
+			$lastResult = null;
+			$totalAffected = 0;
+			$lastInsertId = null;
+			foreach ($queries as $subQuery) {
+				if (!is_array($subQuery) || empty($subQuery['type'])) throw new QueryValidationException("Each transaction subquery must be a query array with a 'type'.");
+				$result = $this->executeQuery($subQuery);
+				$debugSql = $result->debugSql ?? '';
+				if ($debugSql !== '' && str_contains($debugSql, '❌ DB Error:')) throw new \RuntimeException("Transaction subquery failed:\n" . $debugSql);
+				$lastResult = $result;
+				if (is_int($result->affectedRows)) $totalAffected += $result->affectedRows;
+				if (($subQuery['type'] ?? null) === 'insert' && $result->insertId !== null) $lastInsertId = $result->insertId;
+			}
+			if ($lastResult === null) return new QueryResult([], [], null, false, 0, null);
+			$lastResult->affectedRows = $totalAffected;
+			$lastResult->insertId = $lastInsertId;
+			return $lastResult;
+		});
 	}
 
 	public function listDomains(): array {

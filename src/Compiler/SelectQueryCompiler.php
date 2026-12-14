@@ -218,6 +218,11 @@ class SelectQueryCompiler implements IReportQueryTypeCompiler {
 			$sql .= ' OFFSET ' . (int)$query['offset'];
 		}
 
+		if (array_key_exists('for_update', $query)) {
+			if ($query['for_update'] !== true || !empty($query['group_by']) || !empty($query['having']) || !empty($query['distinct'])) throw new QueryValidationException('Invalid locking select.');
+			$sql .= ' FOR UPDATE';
+		}
+
 		// Return full compiled query including wildcard info
 		return new QueryStatement($sql, [], $compiledFields, $isSensitiveQuery, $hasWildcard);
 	}

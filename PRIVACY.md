@@ -398,3 +398,7 @@ Database read errors use the existing diagnostic result even when the driver ret
 ## Nested native query predicates
 
 Recursive SELECT compilation uses the existing query AST and SQL execution path. Its alias/context scoping change does not add a recipient, credential, store or retention period. Consumers remain responsible for validated query input and access filtering; nested predicates may process existing native relationships and metadata. Diagnostic SQL can contain data values and must not be exposed by consumers.
+
+## Native transaction scopes
+
+Transaction callbacks execute synchronously in the existing query service on the existing database connection. Temporary callback state is held in memory; no new persistent state, external recipient or retention interval is added. Rollback and post-commit failures use existing error handling; diagnostic query text can contain sensitive values and must not be sent to unauthorized consumers. Filesystem restoration is the responsibility of the existing native file service, not DataHawk.
