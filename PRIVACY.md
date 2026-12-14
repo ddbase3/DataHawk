@@ -402,3 +402,5 @@ Recursive SELECT compilation uses the existing query AST and SQL execution path.
 ## Native transaction scopes
 
 Transaction callbacks execute synchronously in the existing query service on the existing database connection. Temporary callback state is held in memory; no new persistent state, external recipient or retention interval is added. Rollback and post-commit failures use existing error handling; diagnostic query text can contain sensitive values and must not be sent to unauthorized consumers. Filesystem restoration is the responsibility of the existing native file service, not DataHawk.
+
+Shared locking reads process existing selected rows on the same connection inside the existing native transaction. They add no persisted lock records, additional data, processor, recipient or retention interval. Locks are released by the existing database transaction; real contention and failure behavior remain database deployment checks.

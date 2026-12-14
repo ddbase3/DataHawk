@@ -64,7 +64,9 @@ class DefaultReportQueryService implements ITransactionalQueryService {
 			return $this->executeTransaction($queryJson);
 		}
 
-		if (!empty($queryJson['for_update']) && !$this->transactionActive) throw new QueryValidationException('Locking reads require an active transaction.');
+		if (array_key_exists('for_update', $queryJson) || array_key_exists('for_share', $queryJson)) {
+			if (($queryJson['type'] ?? 'select') !== 'select' || !$this->transactionActive) throw new QueryValidationException('Locking reads require an active select transaction.');
+		}
 		$sqlQuery = $this->querycompiler->compile($queryJson);
 
 		$type = (string)($queryJson['type'] ?? 'select');

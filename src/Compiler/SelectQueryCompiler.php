@@ -218,9 +218,11 @@ class SelectQueryCompiler implements IReportQueryTypeCompiler {
 			$sql .= ' OFFSET ' . (int)$query['offset'];
 		}
 
-		if (array_key_exists('for_update', $query)) {
-			if ($query['for_update'] !== true || !empty($query['group_by']) || !empty($query['having']) || !empty($query['distinct'])) throw new QueryValidationException('Invalid locking select.');
-			$sql .= ' FOR UPDATE';
+		if (array_key_exists('for_update', $query) || array_key_exists('for_share', $query)) {
+			if (array_key_exists('for_update', $query) && array_key_exists('for_share', $query)) throw new QueryValidationException('Choose one locking mode.');
+			$mode = array_key_exists('for_update', $query) ? 'for_update' : 'for_share';
+			if ($query[$mode] !== true || !empty($query['group_by']) || !empty($query['having']) || !empty($query['distinct'])) throw new QueryValidationException('Invalid locking select.');
+			$sql .= $mode === 'for_update' ? ' FOR UPDATE' : ' LOCK IN SHARE MODE';
 		}
 
 		// Return full compiled query including wildcard info
