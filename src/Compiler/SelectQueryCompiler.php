@@ -47,6 +47,19 @@ class SelectQueryCompiler implements IReportQueryTypeCompiler {
 	}
 
 	public function compile(array $query): QueryStatement {
+		// Recursive subqueries must not overwrite the outer SELECT's alias and join state.
+		$previous = [$this->aliasResolver, $this->elementCompiler, $this->joinPlanner];
+		$this->aliasResolver = new AliasResolver();
+		$this->elementCompiler = new ElementCompiler($this->aliasResolver, $this);
+		$this->joinPlanner = $this->createJoinPlanner('');
+		try {
+			return $this->compileSelect($query);
+		} finally {
+			[$this->aliasResolver, $this->elementCompiler, $this->joinPlanner] = $previous;
+		}
+	}
+
+	private function compileSelect(array $query): QueryStatement {
 		// ✨ UNION SUPPORT
 		if (isset($query['union'])) {
 			return $this->compileUnion($query);

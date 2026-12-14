@@ -394,3 +394,7 @@ The materialization tabs retain their existing scope, query and refresh operatio
 Each materialization tab now renders one grid. The overview retains its KPI data and due-materialization grid; the manifest and run lists are available in their own tabs. The new configured filters send values for existing supported fields to the existing authorized grid endpoint. Filter values are held in the grid state; no new persistent storage sections, recipients or authorization decisions are introduced.
 
 Database read errors use the existing diagnostic result even when the driver returns an empty row list. SQL diagnostics may contain query values; consumers must not expose them to unauthorized users or logs. No new recipients, storage or retention are introduced.
+
+## Nested native query predicates
+
+Recursive SELECT compilation uses the existing query AST and SQL execution path. Its alias/context scoping change does not add a recipient, credential, store or retention period. Consumers remain responsible for validated query input and access filtering; nested predicates may process existing native relationships and metadata. Diagnostic SQL can contain data values and must not be exposed by consumers.

@@ -47,7 +47,7 @@ class AliasResolver {
 	}
 
 	private function scanNode(mixed $node): void {
-		if (!is_array($node)) return;
+		if (!is_array($node) || ($node['type'] ?? null) === 'subquery') return;
 
 		if (($node['type'] ?? null) === 'fld') {
 			$table = $node['table'] ?? null;
