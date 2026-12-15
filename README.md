@@ -286,3 +286,7 @@ The existing SELECT compiler preserves the enclosing query context during recurs
 ## Shared native locking reads
 
 Within an active `ITransactionalQueryService` scope, SELECT may specify `for_share: true` to compile MySQL/MariaDB `LOCK IN SHARE MODE`, or `for_update: true` for the existing exclusive locking read. The two options are mutually exclusive. Grouped, HAVING and distinct locking selections are rejected. The executor rejects locking reads outside a transaction or on a non-SELECT operation. This extends the existing transaction executor; no lock registry, new endpoint, revision store or independent transaction manager is introduced. Actual lock behavior depends on the native engine, isolation, indexes and all participating writers. The XRM synthetic SQL fixture verifies compilation and transaction usage, not InnoDB lock behavior.
+
+## Administration grid conventions
+
+The ordinary list Reload caption uses the common localized BASE3 vocabulary. Refreshing materializations remains a distinct domain operation.
