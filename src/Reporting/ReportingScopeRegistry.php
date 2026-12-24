@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -25,7 +25,9 @@ use Base3\ResourceFoundation\Dto\ReportingScopeDefinition;
 
 final class ReportingScopeRegistry implements IReportingScopeRegistry {
 
-	/** @var array<string,ReportingScopeDefinition>|null */
+	/**
+	 * @var array<string,ReportingScopeDefinition>|null
+	 */
 	private ?array $scopes = null;
 
 	public function __construct(
@@ -70,14 +72,38 @@ final class ReportingScopeRegistry implements IReportingScopeRegistry {
 				throw new \RuntimeException('Reporting scope id is not unique: ' . $definition->id);
 			}
 
-			$this->claimTechnicalScopes($definition->querySchemaScopes, $definition->id, 'query schema', $querySchemaOwners);
-			$this->claimTechnicalScopes($definition->materializationScopes, $definition->id, 'materialization', $materializationOwners);
-			$this->claimTechnicalScopes($definition->reportScopes, $definition->id, 'report', $reportOwners);
+			$this->claimTechnicalScopes(
+				$definition->querySchemaScopes,
+				$definition->id,
+				'query schema',
+				$querySchemaOwners
+			);
+			$this->claimTechnicalScopes(
+				$definition->materializationScopes,
+				$definition->id,
+				'materialization',
+				$materializationOwners
+			);
+			$this->claimTechnicalScopes(
+				$definition->reportScopes,
+				$definition->id,
+				'report',
+				$reportOwners
+			);
 
 			$scopes[$definition->id] = $definition;
 		}
 
-		uasort($scopes, fn(ReportingScopeDefinition $a, ReportingScopeDefinition $b) => strnatcasecmp($a->label, $b->label));
+		uasort(
+			$scopes,
+			fn(
+				ReportingScopeDefinition $a,
+				ReportingScopeDefinition $b
+			) => strnatcasecmp(
+				$a->label,
+				$b->label
+			)
+		);
 		return $this->scopes = $scopes;
 	}
 
@@ -110,7 +136,12 @@ final class ReportingScopeRegistry implements IReportingScopeRegistry {
 	 * @param string[] $scopes
 	 * @param array<string,string> $owners
 	 */
-	private function claimTechnicalScopes(array $scopes, string $reportingScopeId, string $type, array &$owners): void {
+	private function claimTechnicalScopes(
+		array $scopes,
+		string $reportingScopeId,
+		string $type,
+		array &$owners
+	): void {
 		foreach($scopes as $scope) {
 			if(isset($owners[$scope]) && $owners[$scope] !== $reportingScopeId) {
 				throw new \RuntimeException(

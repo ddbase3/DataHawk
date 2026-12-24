@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -37,7 +37,7 @@ class QueryValidatorFactory {
 	public function getValidator(string $type): IReportQueryValidator {
 		return match ($type) {
 			'select'   => new SelectQueryValidator(),
-			'insert'   => new InsertQueryValidator(),	
+			'insert'   => new InsertQueryValidator(),
 			'update'   => new UpdateQueryValidator(),
 			'delete'   => new DeleteQueryValidator(),
 			'truncate' => new TruncateQueryValidator(),
@@ -49,4 +49,3 @@ class QueryValidatorFactory {
 		};
 	}
 }
-

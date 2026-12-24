@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -59,7 +59,10 @@ final class CompositeMaterializationSchemaProvider implements IMaterializationSc
 
 		if(count($matches) > 1) {
 			throw new \RuntimeException(
-				'Materialized table identifier is ambiguous: ' . $localTableName . ' (' . implode(', ', array_keys($matches)) . ')'
+				'Materialized table identifier is ambiguous: ' . $localTableName . ' (' . implode(
+					', ',
+					array_keys($matches)
+				) . ')'
 			);
 		}
 
@@ -82,7 +85,10 @@ final class CompositeMaterializationSchemaProvider implements IMaterializationSc
 
 		if(count($matches) > 1) {
 			throw new \RuntimeException(
-				'Materialization identifier is ambiguous: ' . $localId . ' (' . implode(', ', array_keys($matches)) . ')'
+				'Materialization identifier is ambiguous: ' . $localId . ' (' . implode(
+					', ',
+					array_keys($matches)
+				) . ')'
 			);
 		}
 

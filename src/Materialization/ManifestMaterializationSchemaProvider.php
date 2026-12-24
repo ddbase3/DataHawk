@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -28,16 +28,24 @@ use Base3\ResourceFoundation\Dto\TableMetadata;
 
 class ManifestMaterializationSchemaProvider implements IMaterializationSchemaProvider {
 
-	/** @var array<string, MaterializationManifest>|null */
+	/**
+	 * @var array<string, MaterializationManifest>|null
+	 */
 	private ?array $manifests = null;
 
-	/** @var array<string, array>|null */
+	/**
+	 * @var array<string, array>|null
+	 */
 	private ?array $manifestData = null;
 
-	/** @var TableMetadata[]|null */
+	/**
+	 * @var TableMetadata[]|null
+	 */
 	private ?array $schema = null;
 
-	/** @var array<string, bool> */
+	/**
+	 * @var array<string, bool>
+	 */
 	private array $tableExistsCache = [];
 
 	public function __construct(
@@ -225,10 +233,14 @@ class ManifestMaterializationSchemaProvider implements IMaterializationSchemaPro
 
 			$dependsOn = $this->normalizeStringList($entry['dependsOn'] ?? $entry['depends_on'] ?? []);
 			if ($dependsOn !== []) {
-				$data['dependsOn'] = array_values(array_unique(array_merge(
-					$this->normalizeStringList($data['dependsOn'] ?? $data['depends_on'] ?? []),
-					$dependsOn
-				)));
+				$data['dependsOn'] = array_values(
+					array_unique(
+						array_merge(
+							$this->normalizeStringList($data['dependsOn'] ?? $data['depends_on'] ?? []),
+							$dependsOn
+						)
+					)
+				);
 			}
 		}
 
@@ -368,11 +380,15 @@ class ManifestMaterializationSchemaProvider implements IMaterializationSchemaPro
 		$table = is_array($data['table'] ?? null) ? $data['table'] : [];
 		$target = is_array($data['target'] ?? null) ? $data['target'] : [];
 
-		$tags = array_values(array_unique(array_merge(
-			$data['tags'] ?? [],
-			$table['tags'] ?? [],
-			['materialized']
-		)));
+		$tags = array_values(
+			array_unique(
+				array_merge(
+					$data['tags'] ?? [],
+					$table['tags'] ?? [],
+					['materialized']
+				)
+			)
+		);
 
 		return new TableMetadata(
 			name: $manifest->logicalTable,

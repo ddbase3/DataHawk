@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -29,7 +29,9 @@ use Base3\ResourceFoundation\Exception\QueryValidationException;
  */
 class QueryCompilerFactory {
 
-	/** @var array<string, IReportQueryTypeCompiler> */
+	/**
+	 * @var array<string, IReportQueryTypeCompiler>
+	 */
 	private array $compilers = [];
 
 	public function __construct(
@@ -64,4 +66,3 @@ class QueryCompilerFactory {
 		return $this->compilers[$type];
 	}
 }
-

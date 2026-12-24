@@ -4,10 +4,12 @@
  * This file is part of DataHawk for BASE3 Framework.
  *
  * DataHawk extends the BASE3 framework with a schema-driven query
- * engine for reporting and data access.
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -24,7 +26,9 @@ use Base3\ResourceFoundation\Dto\TableMetadata;
 
 final class DefinitionQuerySchemaProvider implements IQuerySchemaProvider {
 
-	/** @var TableMetadata[]|null */
+	/**
+	 * @var TableMetadata[]|null
+	 */
 	private ?array $schema = null;
 
 	public function __construct(
@@ -91,7 +95,8 @@ final class DefinitionQuerySchemaProvider implements IQuerySchemaProvider {
 	 * @return FieldMetadata[]
 	 */
 	private function deserializeFields(array $fields): array {
-		return array_map(function(array $field): FieldMetadata {
+		return array_map(
+			function(array $field): FieldMetadata {
 			if(empty($field['name']) || !is_string($field['name'])) {
 				throw new \RuntimeException('Schema field must define a non-empty name.');
 			}
@@ -116,7 +121,9 @@ final class DefinitionQuerySchemaProvider implements IQuerySchemaProvider {
 				alias: $field['alias'] ?? null,
 				sensitive: $field['sensitive'] ?? false
 			);
-		}, $fields);
+		},
+			$fields
+		);
 	}
 
 	/**
@@ -124,12 +131,15 @@ final class DefinitionQuerySchemaProvider implements IQuerySchemaProvider {
 	 * @return JoinMetadata[]
 	 */
 	private function deserializeJoins(array $joins): array {
-		return array_map(fn(array $join) => new JoinMetadata(
-			targetTable: $join['targetTable'],
-			on: $join['on'] ?? [],
-			type: $join['type'] ?? 'LEFT',
-			meta: $join['meta'] ?? []
-		), $joins);
+		return array_map(
+			fn(array $join) => new JoinMetadata(
+				targetTable: $join['targetTable'],
+				on: $join['on'] ?? [],
+				type: $join['type'] ?? 'LEFT',
+				meta: $join['meta'] ?? []
+			),
+			$joins
+		);
 	}
 
 	private function isEnabled(array $dataset): bool {

@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -29,10 +30,18 @@ use Base3\ResourceFoundation\Api\IQuerySchemaDefinitionProvider;
 final class DataHawkQuerySchemaProviderRegistryTest extends TestCase {
 
 	public function testBuildsDefaultAndNamedProviderLazily(): void {
-		$registry = $this->registry([
-			new QuerySchemaDefinitionProviderFixture('default', ['orders' => ['definition' => ['name' => 'orders']]]),
-			new QuerySchemaDefinitionProviderFixture('regional', ['users' => ['definition' => ['name' => 'users']]])
-		]);
+		$registry = $this->registry(
+			[
+				new QuerySchemaDefinitionProviderFixture(
+					'default',
+					['orders' => ['definition' => ['name' => 'orders']]]
+				),
+				new QuerySchemaDefinitionProviderFixture(
+					'regional',
+					['users' => ['definition' => ['name' => 'users']]]
+				)
+			]
+		);
 		self::assertSame(['default', 'regional'], $registry->listNames());
 		self::assertTrue($registry->has('regional'));
 		self::assertFalse($registry->has('missing'));
@@ -44,13 +53,25 @@ final class DataHawkQuerySchemaProviderRegistryTest extends TestCase {
 	}
 
 	public function testMaterializationDefinitionProvidesItsOwnSchemaScope(): void {
-		$registry = $this->registry([
-			new QuerySchemaDefinitionProviderFixture('default')
-		], [
-			new MaterializationDefinitionProviderFixture('materialized', ['orders' => [
-				'definition' => ['id' => 'orders', 'targetSchema' => 'materialized', 'logicalTable' => 'orders']
-			]])
-		]);
+		$registry = $this->registry(
+			[
+				new QuerySchemaDefinitionProviderFixture('default')
+			],
+			[
+				new MaterializationDefinitionProviderFixture(
+					'materialized',
+					[
+						'orders' => [
+							'definition' => [
+								'id' => 'orders',
+								'targetSchema' => 'materialized',
+								'logicalTable' => 'orders'
+							]
+						]
+					]
+				)
+			]
+		);
 		self::assertInstanceOf(DefinitionMaterializationSchemaProvider::class, $registry->get('materialized'));
 		self::assertSame('orders', $registry->get('materialized')->getTable('orders')->name);
 	}
@@ -76,7 +97,10 @@ final class DataHawkQuerySchemaProviderRegistryTest extends TestCase {
 	public function testDuplicateScopesAcrossProviderTypesAreRejected(): void {
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('not unique: default');
-		$this->registry([new QuerySchemaDefinitionProviderFixture('default')], [new MaterializationDefinitionProviderFixture('default')]);
+		$this->registry(
+			[new QuerySchemaDefinitionProviderFixture('default')],
+			[new MaterializationDefinitionProviderFixture('default')]
+		);
 	}
 
 	public function testTrimsWhitespaceAroundValidScope(): void {
@@ -93,10 +117,13 @@ final class DataHawkQuerySchemaProviderRegistryTest extends TestCase {
 
 
 	public function testIgnoresDiscoveryObjectsWithoutExpectedProviderInterfaces(): void {
-		$registry = $this->registry([
-			new \stdClass(),
-			new QuerySchemaDefinitionProviderFixture('default')
-		], [new \stdClass()]);
+		$registry = $this->registry(
+			[
+				new \stdClass(),
+				new QuerySchemaDefinitionProviderFixture('default')
+			],
+			[new \stdClass()]
+		);
 		self::assertSame(['default'], $registry->listNames());
 		self::assertInstanceOf(DefinitionQuerySchemaProvider::class, $registry->getDefault());
 	}
@@ -104,18 +131,23 @@ final class DataHawkQuerySchemaProviderRegistryTest extends TestCase {
 	public function testRejectsDuplicateScopesAmongQueryProviders(): void {
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('scope is not unique: default');
-		$this->registry([
-			new QuerySchemaDefinitionProviderFixture('default'),
-			new QuerySchemaDefinitionProviderFixture('default')
-		]);
+		$this->registry(
+			[
+				new QuerySchemaDefinitionProviderFixture('default'),
+				new QuerySchemaDefinitionProviderFixture('default')
+			]
+		);
 	}
 
 	public function testRejectsInvalidMaterializationDefinitionScope(): void {
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('Invalid reporting definition scope');
-		$this->registry([new QuerySchemaDefinitionProviderFixture('default')], [
-			new MaterializationDefinitionProviderFixture('Bad Scope')
-		]);
+		$this->registry(
+			[new QuerySchemaDefinitionProviderFixture('default')],
+			[
+				new MaterializationDefinitionProviderFixture('Bad Scope')
+			]
+		);
 	}
 
 	public function testAcceptsMaterializationDefinitionsAsTheDefaultScope(): void {
@@ -127,19 +159,27 @@ final class DataHawkQuerySchemaProviderRegistryTest extends TestCase {
 	public function testRejectsDuplicateScopesAmongMaterializationProviders(): void {
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('scope is not unique: materialized');
-		$this->registry([new QuerySchemaDefinitionProviderFixture('default')], [
-			new MaterializationDefinitionProviderFixture('materialized'),
-			new MaterializationDefinitionProviderFixture('materialized')
-		]);
+		$this->registry(
+			[new QuerySchemaDefinitionProviderFixture('default')],
+			[
+				new MaterializationDefinitionProviderFixture('materialized'),
+				new MaterializationDefinitionProviderFixture('materialized')
+			]
+		);
 	}
 
-	private function registry(array $queryDefinitions, array $materializations = []): DataHawkQuerySchemaProviderRegistry {
+	private function registry(
+		array $queryDefinitions,
+		array $materializations = []
+	): DataHawkQuerySchemaProviderRegistry {
 		$classMap = $this->createStub(IClassMap::class);
-		$classMap->method('getInstancesByInterface')->willReturnCallback(static fn(string $interface): array => match($interface) {
+		$classMap->method('getInstancesByInterface')->willReturnCallback(
+			static fn(string $interface): array => match($interface) {
 			IQuerySchemaDefinitionProvider::class => $queryDefinitions,
 			IMaterializationDefinitionProvider::class => $materializations,
 			default => []
-		});
+		}
+		);
 		return new DataHawkQuerySchemaProviderRegistry($classMap, $this->createStub(IDatabase::class));
 	}
 }

@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -89,8 +90,18 @@ class JoinPlannerTest extends TestCase {
 
 		$this->assertSame(
 			[
-				'orders::orders' => ['table' => 'orders', 'alias' => 'orders', 'variant' => null, 'joinOn' => []],
-				'users::users' => ['table' => 'users', 'alias' => 'users', 'variant' => 'HARD', 'joinOn' => []],
+				'orders::orders' => [
+					'table' => 'orders',
+					'alias' => 'orders',
+					'variant' => null,
+					'joinOn' => []
+				],
+				'users::users' => [
+					'table' => 'users',
+					'alias' => 'users',
+					'variant' => 'HARD',
+					'joinOn' => []
+				],
 			],
 			$result,
 			'Should recurse into nested nodes and collect both tables'
@@ -142,9 +153,11 @@ class JoinPlannerTest extends TestCase {
 
 		$this->aliasResolver
 			->method('getAliasUsage')
-			->willReturn([
-				'orders' => ['o' => true],
-			]);
+			->willReturn(
+				[
+					'orders' => ['o' => true],
+				]
+			);
 
 		$sql = $this->joinPlanner->compileJoins($from, $joinRequests);
 
@@ -178,9 +191,11 @@ class JoinPlannerTest extends TestCase {
 
 		$this->aliasResolver
 			->method('getAliasUsage')
-			->willReturn([
-				'profiles' => ['profiles' => true],
-			]);
+			->willReturn(
+				[
+					'profiles' => ['profiles' => true],
+				]
+			);
 
 		$sql = $this->joinPlanner->compileJoins($from, $joinRequests);
 
@@ -189,19 +204,44 @@ class JoinPlannerTest extends TestCase {
 	}
 
 	public function testCollectDependenciesIgnoresSubqueriesAndNonArrayNodes(): void {
-		self::assertSame([], $this->joinPlanner->collectJoinDependencies([
-			'ignored',
-			['type' => 'subquery', 'element' => ['type' => 'fld', 'table' => 'private_table']],
-			['type' => 'fld', 'field' => 'id']
-		]));
+		self::assertSame(
+			[],
+			$this->joinPlanner->collectJoinDependencies(
+				[
+					'ignored',
+					[
+						'type' => 'subquery',
+						'element' => [
+							'type' => 'fld',
+							'table' => 'private_table'
+						]
+					],
+					['type' => 'fld', 'field' => 'id']
+				]
+			)
+		);
 	}
 
 	public function testDuplicateAliasWithoutConflictingPredicatesIsMerged(): void {
-		$joins = $this->joinPlanner->collectJoinDependencies([
-			['type' => 'fld', 'table' => 'users', 'tablealias' => 'u', 'variant' => 'OPTIONAL'],
-			['type' => 'fld', 'table' => 'users', 'tablealias' => 'u', 'variant' => 'HARD', 'joinOn' => ['active' => 1]],
-			['type' => 'fld', 'table' => 'users', 'tablealias' => 'u', 'variant' => 'HARD', 'joinOn' => ['active' => 1]]
-		]);
+		$joins = $this->joinPlanner->collectJoinDependencies(
+			[
+				['type' => 'fld', 'table' => 'users', 'tablealias' => 'u', 'variant' => 'OPTIONAL'],
+				[
+					'type' => 'fld',
+					'table' => 'users',
+					'tablealias' => 'u',
+					'variant' => 'HARD',
+					'joinOn' => ['active' => 1]
+				],
+				[
+					'type' => 'fld',
+					'table' => 'users',
+					'tablealias' => 'u',
+					'variant' => 'HARD',
+					'joinOn' => ['active' => 1]
+				]
+			]
+		);
 		self::assertCount(1, $joins);
 		self::assertSame('HARD', $joins['users::u']['variant']);
 		self::assertSame(['active' => 1], $joins['users::u']['joinOn']);
@@ -210,17 +250,29 @@ class JoinPlannerTest extends TestCase {
 	public function testInvalidJoinPredicateValueIsRejectedBeforeSqlCompilation(): void {
 		$this->expectException(QueryValidationException::class);
 		$this->expectExceptionMessage('scalar or null');
-		$this->joinPlanner->collectJoinDependencies([[
-			'type' => 'fld', 'table' => 'users', 'joinOn' => ['invalid' => ['nested' => true]]
-		]]);
+		$this->joinPlanner->collectJoinDependencies(
+			[
+				[
+					'type' => 'fld',
+					'table' => 'users',
+					'joinOn' => ['invalid' => ['nested' => true]]
+				]
+			]
+		);
 	}
 
 	public function testListShapedJoinPredicateMapIsRejected(): void {
 		$this->expectException(QueryValidationException::class);
 		$this->expectExceptionMessage('field-to-value map');
-		$this->joinPlanner->collectJoinDependencies([[
-			'type' => 'fld', 'table' => 'users', 'joinOn' => [1, 2]
-		]]);
+		$this->joinPlanner->collectJoinDependencies(
+			[
+				[
+					'type' => 'fld',
+					'table' => 'users',
+					'joinOn' => [1, 2]
+				]
+			]
+		);
 	}
 
 }

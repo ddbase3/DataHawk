@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -138,17 +138,34 @@ class DefaultMaterializationService implements IMaterializationService {
 		};
 	}
 
-	private function startRun(MaterializationManifest $manifest, string $physicalTable, string $generation, string $mode): ?int {
+	private function startRun(
+		MaterializationManifest $manifest,
+		string $physicalTable,
+		string $generation,
+		string $mode
+	): ?int {
 		if ($this->runRepository === null) {
 			return null;
 		}
 
-		return $this->runRepository->startRun($manifest, $physicalTable, $generation, $mode, [
-			'buildMode' => 'new_table'
-		]);
+		return $this->runRepository->startRun(
+			$manifest,
+			$physicalTable,
+			$generation,
+			$mode,
+			[
+				'buildMode' => 'new_table'
+			]
+		);
 	}
 
-	private function finishRun(?int $runId, bool $success, string $message, ?int $rowCount, array $meta = []): void {
+	private function finishRun(
+		?int $runId,
+		bool $success,
+		string $message,
+		?int $rowCount,
+		array $meta = []
+	): void {
 		if ($runId === null || $this->runRepository === null) {
 			return;
 		}
@@ -187,7 +204,10 @@ class DefaultMaterializationService implements IMaterializationService {
 		return [
 			'type' => 'create',
 			'table' => $physicalTable,
-			'columns' => array_map(fn(array $column) => $this->createColumnDefinition($column), $manifest->columns)
+			'columns' => array_map(
+				fn(array $column) => $this->createColumnDefinition($column),
+				$manifest->columns
+			)
 		];
 	}
 
@@ -294,7 +314,10 @@ class DefaultMaterializationService implements IMaterializationService {
 		}
 
 		$sql = $this->resolveRawSelectSql($manifest, $sql);
-		$columns = array_map(fn(string $column) => $this->quoteIdentifier($column), $this->getColumnNames($manifest));
+		$columns = array_map(
+			fn(string $column) => $this->quoteIdentifier($column),
+			$this->getColumnNames($manifest)
+		);
 
 		$this->assertSafePhysicalTable($physicalTable);
 		$this->database->nonQuery(
@@ -356,14 +379,20 @@ class DefaultMaterializationService implements IMaterializationService {
 			return;
 		}
 
-		$this->executeChecked([
-			'type' => 'alter',
-			'table' => $physicalTable,
-			'actions' => $actions
-		]);
+		$this->executeChecked(
+			[
+				'type' => 'alter',
+				'table' => $physicalTable,
+				'actions' => $actions
+			]
+		);
 	}
 
-	private function createIndexAction(MaterializationManifest $manifest, int|string $index, mixed $definition): ?array {
+	private function createIndexAction(
+		MaterializationManifest $manifest,
+		int|string $index,
+		mixed $definition
+	): ?array {
 		if (is_array($definition) && array_is_list($definition)) {
 			$columns = array_values(array_map('strval', $definition));
 			return [
@@ -387,7 +416,11 @@ class DefaultMaterializationService implements IMaterializationService {
 
 		return [
 			'action' => $unique ? 'ADD_UNIQUE_INDEX' : 'ADD_INDEX',
-			'name' => (string)($definition['name'] ?? $this->createIndexName($manifest, (string)$index, $columns)),
+			'name' => (string)($definition['name'] ?? $this->createIndexName(
+				$manifest,
+				(string)$index,
+				$columns
+			)),
 			'columns' => $columns
 		];
 	}
@@ -428,7 +461,10 @@ class DefaultMaterializationService implements IMaterializationService {
 		return $value === null ? $fallback : (int)$value;
 	}
 
-	private function cleanupOldPhysicalTables(MaterializationManifest $manifest, string $currentPhysicalTable): array {
+	private function cleanupOldPhysicalTables(
+		MaterializationManifest $manifest,
+		string $currentPhysicalTable
+	): array {
 		if ($this->database === null) {
 			return [
 				'skipped' => 'database_not_available'

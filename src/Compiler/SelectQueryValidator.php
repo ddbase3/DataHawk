@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -55,7 +55,10 @@ class SelectQueryValidator implements IReportQueryValidator {
 	}
 
 	private function validateUnionBlock(array $union): void {
-		if (!array_key_exists('queries', $union) || !is_array($union['queries']) || count($union['queries']) < 2) {
+		if (!array_key_exists(
+			'queries',
+			$union
+		) || !is_array($union['queries']) || count($union['queries']) < 2) {
 			throw new QueryValidationException("UNION must contain a 'queries' array with at least two SELECTs.");
 		}
 
@@ -74,4 +77,3 @@ class SelectQueryValidator implements IReportQueryValidator {
 		}
 	}
 }
-

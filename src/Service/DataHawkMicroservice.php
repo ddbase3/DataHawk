@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -56,4 +56,3 @@ class DataHawkMicroservice extends AbstractMicroservice implements IQueryService
 		return $this->service->listTags();
 	}
 }
-

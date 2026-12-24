@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -37,7 +37,9 @@ class InsertQueryCompiler implements IReportQueryTypeCompiler {
 
 	private ElementCompiler $elementCompiler;
 
-	/** Used to compile 'from' subqueries (SELECT inside INSERT) */
+	/**
+	 * Used to compile 'from' subqueries (SELECT inside INSERT)
+	 */
 	private MysqlReportQueryCompiler $mainCompiler;
 
 	public function __construct(IQuerySchemaProvider $schemaProvider, MysqlReportQueryCompiler $mainCompiler) {
@@ -71,7 +73,10 @@ class InsertQueryCompiler implements IReportQueryTypeCompiler {
 			$inferredColumns = array_keys($firstRow);
 
 			if (!$columns) {
-				$colList = array_map(fn($k) => $this->elementCompiler->quoteIdentifier($k), $inferredColumns);
+				$colList = array_map(
+					fn($k) => $this->elementCompiler->quoteIdentifier($k),
+					$inferredColumns
+				);
 				$sql .= ' (' . implode(', ', $colList) . ')';
 			}
 

@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -173,7 +173,10 @@ class SelectQueryCompiler implements IReportQueryTypeCompiler {
 
 		// GROUP BY (only if there are compiled expressions)
 		if (!empty($query['group_by']) && is_array($query['group_by'])) {
-			$groupParts = array_map(fn($el) => $this->elementCompiler->compileElement($el), $query['group_by']);
+			$groupParts = array_map(
+				fn($el) => $this->elementCompiler->compileElement($el),
+				$query['group_by']
+			);
 			$groupParts = array_values(array_filter(array_map('trim', $groupParts), fn($p) => $p !== ''));
 			if (!empty($groupParts)) {
 				$sql .= ' GROUP BY ' . implode(', ', $groupParts);
@@ -219,7 +222,13 @@ class SelectQueryCompiler implements IReportQueryTypeCompiler {
 		}
 
 		if (array_key_exists('for_update', $query) || array_key_exists('for_share', $query)) {
-			if (array_key_exists('for_update', $query) && array_key_exists('for_share', $query)) throw new QueryValidationException('Choose one locking mode.');
+			if (array_key_exists(
+				'for_update',
+				$query
+			) && array_key_exists(
+				'for_share',
+				$query
+			)) throw new QueryValidationException('Choose one locking mode.');
 			$mode = array_key_exists('for_update', $query) ? 'for_update' : 'for_share';
 			if ($query[$mode] !== true || !empty($query['group_by']) || !empty($query['having']) || !empty($query['distinct'])) throw new QueryValidationException('Invalid locking select.');
 			$sql .= $mode === 'for_update' ? ' FOR UPDATE' : ' LOCK IN SHARE MODE';
@@ -268,10 +277,20 @@ class SelectQueryCompiler implements IReportQueryTypeCompiler {
 			}
 		}
 
-		return new JoinPlanner($this->aliasResolver, $this->elementCompiler, $joinGraph, $this->tableNameResolver);
+		return new JoinPlanner(
+			$this->aliasResolver,
+			$this->elementCompiler,
+			$joinGraph,
+			$this->tableNameResolver
+		);
 	}
 
-	private function resolveTableName(string $tableName, ?string $alias, string $operation, string $schema = ''): string {
+	private function resolveTableName(
+		string $tableName,
+		?string $alias,
+		string $operation,
+		string $schema = ''
+	): string {
 		return $this->tableNameResolver?->resolveTableName(
 			$tableName,
 			new TableNameResolutionContext(

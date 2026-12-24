@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -41,16 +41,28 @@ class DataHawkSchema implements IOutput {
 		switch ($this->request->get('q') ?? $this->request->post('q')) {
 
 			case 'domains':
-				return json_encode($this->dataqueryservice->listDomains(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+				return json_encode(
+					$this->dataqueryservice->listDomains(),
+					JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
+				);
 
 			case 'categories':
-				return json_encode($this->dataqueryservice->listCategories(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+				return json_encode(
+					$this->dataqueryservice->listCategories(),
+					JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
+				);
 
 			case 'tags':
-				return json_encode($this->dataqueryservice->listTags(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+				return json_encode(
+					$this->dataqueryservice->listTags(),
+					JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
+				);
 
 			default:
-				return json_encode($this->dataqueryservice->listTables(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+				return json_encode(
+					$this->dataqueryservice->listTables(),
+					JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
+				);
 		}
 
 		return '';

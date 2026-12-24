@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -101,7 +101,13 @@ class JoinPlanner {
 	 * Records a join dependency keyed by table and alias. Optional predicates
 	 * attach to the target alias; conflicting predicates are invalid.
 	 */
-	private function addJoinDependency(array &$joins, string $table, string $alias, mixed $variant, mixed $joinOn = []): void {
+	private function addJoinDependency(
+		array &$joins,
+		string $table,
+		string $alias,
+		mixed $variant,
+		mixed $joinOn = []
+	): void {
 		if(!is_array($joinOn) || ($joinOn !== [] && array_is_list($joinOn))) {
 			throw new QueryValidationException('Join predicates must be a field-to-value map.');
 		}
@@ -154,7 +160,12 @@ class JoinPlanner {
 	 * - Self joins are planned through already joined intermediate alias nodes.
 	 * - No new query API is introduced.
 	 */
-	public function compileJoins(string $from, array $joinRequests, ?string $fromAlias = null, string $schema = ''): string {
+	public function compileJoins(
+		string $from,
+		array $joinRequests,
+		?string $fromAlias = null,
+		string $schema = ''
+	): string {
 		$sql = '';
 		$joinRequests = $this->normalizeJoinRequests($joinRequests);
 
@@ -198,7 +209,15 @@ class JoinPlanner {
 		 */
 		foreach ($normalRequests as $joinRequest) {
 			$path = $this->resolveJoinPath($from, $joinRequest['table']);
-			$sql .= $this->compileJoinPath($path, $fromAlias ?? $from, $joinRequest, $joinRequests, $joined, $aliasStates, $schema);
+			$sql .= $this->compileJoinPath(
+				$path,
+				$fromAlias ?? $from,
+				$joinRequest,
+				$joinRequests,
+				$joined,
+				$aliasStates,
+				$schema
+			);
 		}
 
 		/*
@@ -311,9 +330,21 @@ class JoinPlanner {
 
 			$onParts = [];
 			foreach (($step['meta']['on'] ?? []) as $left => $right) {
-				$onParts[] = $this->quoteJoinField($left, $step['from'], $currentAlias, $step['to'], $alias)
+				$onParts[] = $this->quoteJoinField(
+					$left,
+					$step['from'],
+					$currentAlias,
+					$step['to'],
+					$alias
+				)
 					. ' = '
-					. $this->quoteJoinField($right, $step['from'], $currentAlias, $step['to'], $alias);
+					. $this->quoteJoinField(
+						$right,
+						$step['from'],
+						$currentAlias,
+						$step['to'],
+						$alias
+					);
 			}
 
 			if($stepIndex === $lastStepIndex) {
@@ -457,9 +488,12 @@ class JoinPlanner {
 			throw new QueryValidationException("No self join path from '$from' to alias '" . $joinRequest['alias'] . "'");
 		}
 
-		usort($candidates, function(array $a, array $b): int {
+		usort(
+			$candidates,
+			function(array $a, array $b): int {
 			return count($a['path']) <=> count($b['path']);
-		});
+		}
+		);
 
 		return $candidates[0];
 	}
@@ -526,12 +560,14 @@ class JoinPlanner {
 	private function resolveJoinPath(string $from, string $target): array {
 		$directEdge = $this->joinGraph->getDefaultEdge($from, $target);
 		if ($directEdge !== null) {
-			return [[
-				'from' => $from,
-				'to' => $directEdge['to'],
-				'label' => $directEdge['label'],
-				'meta' => $directEdge['meta'],
-			]];
+			return [
+				[
+					'from' => $from,
+					'to' => $directEdge['to'],
+					'label' => $directEdge['label'],
+					'meta' => $directEdge['meta'],
+				]
+			];
 		}
 
 		$paths = $this->findJoinPaths($from, $target);
@@ -546,14 +582,17 @@ class JoinPlanner {
 	private function findJoinPaths(string $from, string $target): array {
 		$paths = $this->joinGraph->findAllPaths($from, $target);
 
-		usort($paths, function(array $a, array $b): int {
+		usort(
+			$paths,
+			function(array $a, array $b): int {
 			$lengthCompare = count($a) <=> count($b);
 			if ($lengthCompare !== 0) {
 				return $lengthCompare;
 			}
 
 			return $this->comparePathTableSequence($a, $b);
-		});
+		}
+		);
 
 		return $paths;
 	}
@@ -583,7 +622,9 @@ class JoinPlanner {
 		return implode('|', $parts);
 	}
 
-	/** @param string|int|float|bool $value */
+	/**
+	 * @param string|int|float|bool $value
+	 */
 	private function quoteJoinValue(string|int|float|bool $value): string {
 		if(is_string($value)) {
 			return "'" . str_replace("'", "''", $value) . "'";
@@ -606,7 +647,12 @@ class JoinPlanner {
 	 * That makes alias handling explicit and prevents accidental reuse of the
 	 * plain table name when a table is joined multiple times.
 	 */
-	private function resolveTableName(string $tableName, ?string $alias, string $operation, string $schema = ''): string {
+	private function resolveTableName(
+		string $tableName,
+		?string $alias,
+		string $operation,
+		string $schema = ''
+	): string {
 		return $this->tableNameResolver?->resolveTableName(
 			$tableName,
 			new TableNameResolutionContext(

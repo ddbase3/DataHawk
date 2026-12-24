@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -43,19 +44,21 @@ class DataHawkSchemaMicroserviceTest extends TestCase {
 		$service->expects($this->once())
 			->method('getTable')
 			->with('users')
-			->willReturn(new TableMetadata(
-				name: 'users',
-				label: null,
-				description: null,
-				domain: '',
-				category: '',
-				tags: [],
-				fields: [],
-				joins: [],
-				defaultFilters: [],
-				sensitive: false,
-				position: []
-			));
+			->willReturn(
+				new TableMetadata(
+					name: 'users',
+					label: null,
+					description: null,
+					domain: '',
+					category: '',
+					tags: [],
+					fields: [],
+					joins: [],
+					defaultFilters: [],
+					sensitive: false,
+					position: []
+				)
+			);
 
 		$ms = new DataHawkSchemaMicroservice($service);
 
@@ -68,10 +71,12 @@ class DataHawkSchemaMicroserviceTest extends TestCase {
 	public function testAcceptsMicroserviceConnectorTypeHintAsWell(): void {
 		// The microservice constructor accepts IQuerySchemaProvider|IMicroserviceConnector,
 		// so we create a mock that implements both interfaces.
-		$service = $this->createMockForIntersectionOfInterfaces([
-			IQuerySchemaProvider::class,
-			IMicroserviceConnector::class
-		]);
+		$service = $this->createMockForIntersectionOfInterfaces(
+			[
+				IQuerySchemaProvider::class,
+				IMicroserviceConnector::class
+			]
+		);
 
 		$service->expects($this->once())
 			->method('getSchema')
@@ -80,19 +85,21 @@ class DataHawkSchemaMicroserviceTest extends TestCase {
 		$service->expects($this->once())
 			->method('getTable')
 			->with('users')
-			->willReturn(new TableMetadata(
-				name: 'users',
-				label: null,
-				description: null,
-				domain: '',
-				category: '',
-				tags: [],
-				fields: [],
-				joins: [],
-				defaultFilters: [],
-				sensitive: false,
-				position: []
-			));
+			->willReturn(
+				new TableMetadata(
+					name: 'users',
+					label: null,
+					description: null,
+					domain: '',
+					category: '',
+					tags: [],
+					fields: [],
+					joins: [],
+					defaultFilters: [],
+					sensitive: false,
+					position: []
+				)
+			);
 
 		$service->expects($this->once())
 			->method('getMicroserviceUrl')

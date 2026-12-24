@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -24,17 +25,37 @@ use Base3\ResourceFoundation\Api\IQuerySchemaDefinitionProvider;
 final class DefinitionQuerySchemaProviderTest extends TestCase {
 
 	public function testSortsEnabledDefinitionsAndBuildsFieldAndJoinMetadata(): void {
-		$provider = $this->provider([
-			'z' => ['definition' => ['name' => 'last']],
-			'a' => ['enabled' => 'yes', 'definition' => [
-				'name' => 'first', 'label' => 'First', 'domain' => 'reports', 'tags' => ['public'], 'sensitive' => true,
-				'fields' => [
-					['name' => 'id', 'type' => 'integer', 'required' => true, 'primaryKey' => true],
-					['name' => 'text', 'alias' => 'caption', 'sensitive' => true]
-				],
-				'joins' => [['targetTable' => 'other', 'on' => [['id' => 'other_id']], 'type' => 'LEFT']]
-			]]
-		]);
+		$provider = $this->provider(
+			[
+				'z' => ['definition' => ['name' => 'last']],
+				'a' => [
+					'enabled' => 'yes',
+					'definition' => [
+						'name' => 'first',
+						'label' => 'First',
+						'domain' => 'reports',
+						'tags' => ['public'],
+						'sensitive' => true,
+						'fields' => [
+							[
+								'name' => 'id',
+								'type' => 'integer',
+								'required' => true,
+								'primaryKey' => true
+							],
+							['name' => 'text', 'alias' => 'caption', 'sensitive' => true]
+						],
+						'joins' => [
+							[
+								'targetTable' => 'other',
+								'on' => [['id' => 'other_id']],
+								'type' => 'LEFT'
+							]
+						]
+					]
+				]
+			]
+		);
 
 		$schema = $provider->getSchema();
 		self::assertSame(['first', 'last'], array_map(fn($table) => $table->name, $schema));
@@ -52,13 +73,15 @@ final class DefinitionQuerySchemaProviderTest extends TestCase {
 	}
 
 	public function testSkipsDisabledAndNonArrayDatasets(): void {
-		$provider = $this->provider([
-			'a' => ['enabled' => false, 'definition' => ['name' => 'a']],
-			'b' => ['enabled' => 'off', 'definition' => ['name' => 'b']],
-			'c' => ['enabled' => 0, 'definition' => ['name' => 'c']],
-			'd' => ['enabled' => 'nonsense', 'definition' => ['name' => 'd']],
-			'e' => 'not a dataset'
-		]);
+		$provider = $this->provider(
+			[
+				'a' => ['enabled' => false, 'definition' => ['name' => 'a']],
+				'b' => ['enabled' => 'off', 'definition' => ['name' => 'b']],
+				'c' => ['enabled' => 0, 'definition' => ['name' => 'c']],
+				'd' => ['enabled' => 'nonsense', 'definition' => ['name' => 'd']],
+				'e' => 'not a dataset'
+			]
+		);
 
 		self::assertSame(['d'], array_map(fn($table) => $table->name, $provider->getSchema()));
 	}
@@ -86,26 +109,75 @@ final class DefinitionQuerySchemaProviderTest extends TestCase {
 	public function testRejectsFieldWithoutName(): void {
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('non-empty name');
-		$this->provider(['a' => ['definition' => ['name' => 'a', 'fields' => [['type' => 'string']]]]])->getSchema();
+		$this->provider(
+			[
+				'a' => [
+					'definition' => [
+						'name' => 'a',
+						'fields' => [['type' => 'string']]
+					]
+				]
+			]
+		)->getSchema();
 	}
 
 	public function testRejectsFieldLevelForeignKeyInsteadOfInventingMapping(): void {
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('Field-level foreignKey metadata is not available');
-		$this->provider(['a' => ['definition' => ['name' => 'a', 'fields' => [['name' => 'parent_id', 'foreignKey' => ['table' => 'parent']]]]]])->getSchema();
+		$this->provider(
+			[
+				'a' => [
+					'definition' => [
+						'name' => 'a',
+						'fields' => [
+							[
+								'name' => 'parent_id',
+								'foreignKey' => ['table' => 'parent']
+							]
+						]
+					]
+				]
+			]
+		)->getSchema();
 	}
 
 	public function testExplicitNullableOverridesRequiredFlag(): void {
-		$provider = $this->provider(['a' => ['definition' => ['name' => 'a', 'fields' => [['name' => 'x', 'required' => true, 'nullable' => true]]]]]);
+		$provider = $this->provider(
+			[
+				'a' => [
+					'definition' => [
+						'name' => 'a',
+						'fields' => [
+							[
+								'name' => 'x',
+								'required' => true,
+								'nullable' => true
+							]
+						]
+					]
+				]
+			]
+		);
 		self::assertTrue($provider->getSchema()[0]->fields[0]->nullable);
 	}
 
 
 	public function testEnabledFlagNormalizesBooleanNumericAndTextValues(): void {
 		$flags = [
-			'a' => true, 'b' => 1, 'c' => -1, 'd' => 'yes', 'e' => 'ON', 'f' => 'enabled',
-			'g' => false, 'h' => 0, 'i' => '0', 'j' => 'no', 'k' => 'OFF', 'l' => 'disabled',
-			'm' => 'unrecognized', 'n' => null
+			'a' => true,
+			'b' => 1,
+			'c' => -1,
+			'd' => 'yes',
+			'e' => 'ON',
+			'f' => 'enabled',
+			'g' => false,
+			'h' => 0,
+			'i' => '0',
+			'j' => 'no',
+			'k' => 'OFF',
+			'l' => 'disabled',
+			'm' => 'unrecognized',
+			'n' => null
 		];
 		$settings = [];
 		foreach($flags as $name => $flag) {
@@ -121,21 +193,37 @@ final class DefinitionQuerySchemaProviderTest extends TestCase {
 	}
 
 	public function testPreservesExtendedTableFieldAndJoinMetadata(): void {
-		$provider = $this->provider(['orders' => ['definition' => [
-			'name' => 'orders',
-			'description' => 'Order facts',
-			'category' => 'sales',
-			'position' => ['row' => 2],
-			'defaultFilters' => [['field' => 'active', 'value' => true]],
-			'fields' => [[
-				'name' => 'status', 'type' => 'text', 'label' => 'Status label',
-				'required' => false, 'nullable' => false, 'tags' => ['filterable']
-			]],
-			'joins' => [[
-				'targetTable' => 'customers', 'on' => [['id' => 'customer_id']],
-				'type' => 'INNER', 'meta' => ['default' => true]
-			]]
-		]]]);
+		$provider = $this->provider(
+			[
+				'orders' => [
+					'definition' => [
+						'name' => 'orders',
+						'description' => 'Order facts',
+						'category' => 'sales',
+						'position' => ['row' => 2],
+						'defaultFilters' => [['field' => 'active', 'value' => true]],
+						'fields' => [
+							[
+								'name' => 'status',
+								'type' => 'text',
+								'label' => 'Status label',
+								'required' => false,
+								'nullable' => false,
+								'tags' => ['filterable']
+							]
+						],
+						'joins' => [
+							[
+								'targetTable' => 'customers',
+								'on' => [['id' => 'customer_id']],
+								'type' => 'INNER',
+								'meta' => ['default' => true]
+							]
+						]
+					]
+				]
+			]
+		);
 		$table = $provider->getSchema()[0];
 		self::assertSame('orders', $table->label);
 		self::assertSame('Order facts', $table->description);
@@ -153,9 +241,16 @@ final class DefinitionQuerySchemaProviderTest extends TestCase {
 	public function testRejectsFieldNameThatIsNotAString(): void {
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('non-empty name');
-		$this->provider(['orders' => ['definition' => [
-			'name' => 'orders', 'fields' => [['name' => 42]]
-		]]])->getSchema();
+		$this->provider(
+			[
+				'orders' => [
+					'definition' => [
+						'name' => 'orders',
+						'fields' => [['name' => 42]]
+					]
+				]
+			]
+		)->getSchema();
 	}
 
 	private function provider(array $datasets): DefinitionQuerySchemaProvider {

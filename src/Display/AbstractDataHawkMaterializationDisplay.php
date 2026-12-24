@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -67,10 +67,12 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 	}
 
 	public function getOutput(string $out = 'html', bool $final = false): string {
-		if (!$this->settingsAuthorization->decide(new AuthorizationRequest(
-			$this->settingsAuthorization->getDefaultAuthority(),
-			Permission::for('feature', $this->settingsTabFeatureName())
-		))->isAllowed()) {
+		if (!$this->settingsAuthorization->decide(
+			new AuthorizationRequest(
+				$this->settingsAuthorization->getDefaultAuthority(),
+				Permission::for('feature', $this->settingsTabFeatureName())
+			)
+		)->isAllowed()) {
 			http_response_code(403);
 			return '';
 		}
@@ -85,7 +87,9 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 		return $this->handleHtml();
 	}
 
-	/** Returns the feature owned by the concrete settings entry. */
+	/**
+	 * Returns the feature owned by the concrete settings entry.
+	 */
 	abstract protected function settingsTabFeatureName(): string;
 
 	abstract protected function getTitle(): string;
@@ -125,7 +129,10 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 		} catch (Throwable $e) {
 			$response = [
 				'ok' => false,
-				'error' => $this->t('error_admin_request_failed', 'Materialization admin request failed.'),
+				'error' => $this->t(
+					'error_admin_request_failed',
+					'Materialization admin request failed.'
+				),
 				'details' => $e->getMessage(),
 			];
 		}
@@ -185,7 +192,18 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 		$filters = $this->normalizeGridFilters($payload['filters'] ?? null);
 		$sort = $this->normalizeGridSort($payload['sort'] ?? null, $payload);
 
-		$rows = array_values(array_filter($rows, fn(array $row) => $this->matchesGridSearch($row, $search) && $this->matchesGridFilters($row, $filters)));
+		$rows = array_values(
+			array_filter(
+				$rows,
+				fn(array $row) => $this->matchesGridSearch(
+					$row,
+					$search
+				) && $this->matchesGridFilters(
+					$row,
+					$filters
+				)
+			)
+		);
 		usort($rows, fn(array $a, array $b) => $this->compareGridRows($a, $b, $sort));
 
 		$total = count($rows);
@@ -218,7 +236,12 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 	 */
 	private function loadGridRows(string $gridView, string $reportingScope = ''): array {
 		return match($gridView) {
-			'overview_due' => array_values(array_filter($this->loadManifestRows($reportingScope), fn(array $row) => (bool)($row['is_due'] ?? false))),
+			'overview_due' => array_values(
+				array_filter(
+					$this->loadManifestRows($reportingScope),
+					fn(array $row) => (bool)($row['is_due'] ?? false)
+				)
+			),
 			'overview_manifests', 'manifests' => $this->loadManifestRows($reportingScope),
 			'overview_runs', 'runs' => $this->loadRunRows($reportingScope),
 			'registry' => $this->loadRegistryRows($reportingScope),
@@ -260,31 +283,74 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 		$mode = $this->normalizeBuildMode($this->readString($payload, 'buildMode', 'refresh'));
 
 		if($manifestId === '') {
-			return $this->buildErrorResponse($this->t('error_missing_manifest_id', 'Missing materialization manifest id.'), 'refresh_manifest');
+			return $this->buildErrorResponse(
+				$this->t(
+					'error_missing_manifest_id',
+					'Missing materialization manifest id.'
+				),
+				'refresh_manifest'
+			);
 		}
 
 		$reportingScope = $this->resolveReportingScope($reportingScopeId);
 		if($reportingScope === null) {
-			return $this->buildErrorResponse($this->t('error_unknown_reporting_scope', 'Unknown reporting scope: %s', $reportingScopeId), 'refresh_manifest');
+			return $this->buildErrorResponse(
+				$this->t(
+					'error_unknown_reporting_scope',
+					'Unknown reporting scope: %s',
+					$reportingScopeId
+				),
+				'refresh_manifest'
+			);
 		}
 
-		if($materializationScope === '' || !in_array($materializationScope, $reportingScope->materializationScopes, true)) {
-			return $this->buildErrorResponse($this->t('error_unknown_scope', 'Unknown materialization scope: %s', $materializationScope), 'refresh_manifest');
+		if($materializationScope === '' || !in_array(
+			$materializationScope,
+			$reportingScope->materializationScopes,
+			true
+		)) {
+			return $this->buildErrorResponse(
+				$this->t(
+					'error_unknown_scope',
+					'Unknown materialization scope: %s',
+					$materializationScope
+				),
+				'refresh_manifest'
+			);
 		}
 
 		$manifestProvider = $this->getManifestProvider();
 		if(!$manifestProvider instanceof IScopedMaterializationManifestProvider) {
-			return $this->buildErrorResponse($this->t('error_scope_not_supported', 'Materialization scopes are not supported.'), 'refresh_manifest');
+			return $this->buildErrorResponse(
+				$this->t(
+					'error_scope_not_supported',
+					'Materialization scopes are not supported.'
+				),
+				'refresh_manifest'
+			);
 		}
 
 		$manifest = $manifestProvider->getManifestForScope($materializationScope, $manifestId);
 		if($manifest === null) {
-			return $this->buildErrorResponse($this->t('error_unknown_manifest', 'Unknown materialization manifest: %s', $manifestId), 'refresh_manifest');
+			return $this->buildErrorResponse(
+				$this->t(
+					'error_unknown_manifest',
+					'Unknown materialization manifest: %s',
+					$manifestId
+				),
+				'refresh_manifest'
+			);
 		}
 
 		$service = $this->getMaterializationService();
 		if($service === null) {
-			return $this->buildErrorResponse($this->t('error_service_not_wired', 'Materialization service is not wired.'), 'refresh_manifest');
+			return $this->buildErrorResponse(
+				$this->t(
+					'error_service_not_wired',
+					'Materialization service is not wired.'
+				),
+				'refresh_manifest'
+			);
 		}
 
 		$result = $this->refreshManifest($service, $materializationScope . ':' . $manifestId, $mode);
@@ -305,27 +371,58 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 	private function buildRefreshDueResponse(bool $force, string $reportingScopeId = ''): array {
 		$manifestProvider = $this->getManifestProvider();
 		if(!$manifestProvider instanceof IScopedMaterializationManifestProvider) {
-			return $this->buildErrorResponse($this->t('error_scope_not_supported', 'Materialization scopes are not supported.'), $force ? 'refresh_all' : 'refresh_due');
+			return $this->buildErrorResponse(
+				$this->t(
+					'error_scope_not_supported',
+					'Materialization scopes are not supported.'
+				),
+				$force ? 'refresh_all' : 'refresh_due'
+			);
 		}
 
 		$registry = $this->getMaterializationRegistry();
 		if($registry === null) {
-			return $this->buildErrorResponse($this->t('error_registry_not_wired', 'Materialization registry is not wired.'), $force ? 'refresh_all' : 'refresh_due');
+			return $this->buildErrorResponse(
+				$this->t(
+					'error_registry_not_wired',
+					'Materialization registry is not wired.'
+				),
+				$force ? 'refresh_all' : 'refresh_due'
+			);
 		}
 
 		$stateStore = $this->getStateStore();
 		if($stateStore === null) {
-			return $this->buildErrorResponse($this->t('error_state_store_not_wired', 'State store is not wired.'), $force ? 'refresh_all' : 'refresh_due');
+			return $this->buildErrorResponse(
+				$this->t(
+					'error_state_store_not_wired',
+					'State store is not wired.'
+				),
+				$force ? 'refresh_all' : 'refresh_due'
+			);
 		}
 
 		$service = $this->getMaterializationService();
 		if($service === null) {
-			return $this->buildErrorResponse($this->t('error_service_not_wired', 'Materialization service is not wired.'), $force ? 'refresh_all' : 'refresh_due');
+			return $this->buildErrorResponse(
+				$this->t(
+					'error_service_not_wired',
+					'Materialization service is not wired.'
+				),
+				$force ? 'refresh_all' : 'refresh_due'
+			);
 		}
 
 		$reportingScope = $this->resolveReportingScope($reportingScopeId);
 		if($reportingScope === null) {
-			return $this->buildErrorResponse($this->t('error_unknown_reporting_scope', 'Unknown reporting scope: %s', $reportingScopeId), $force ? 'refresh_all' : 'refresh_due');
+			return $this->buildErrorResponse(
+				$this->t(
+					'error_unknown_reporting_scope',
+					'Unknown reporting scope: %s',
+					$reportingScopeId
+				),
+				$force ? 'refresh_all' : 'refresh_due'
+			);
 		}
 
 		$planner = new MaterializationRefreshPlanner($manifestProvider, $registry, $stateStore);
@@ -361,7 +458,11 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 				$results[] = new MaterializationRunResult(
 					manifestId: $manifestId,
 					success: false,
-					message: $this->t('error_unknown_manifest', 'Unknown materialization manifest: %s', $manifestId)
+					message: $this->t(
+						'error_unknown_manifest',
+						'Unknown materialization manifest: %s',
+						$manifestId
+					)
 				);
 				continue;
 			}
@@ -374,14 +475,22 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 
 		$planner->flushState();
 
-		$failed = array_values(array_filter($results, fn(MaterializationRunResult $result) => !$result->success));
+		$failed = array_values(
+			array_filter(
+				$results,
+				fn(MaterializationRunResult $result) => !$result->success
+			)
+		);
 
 		return [
 			'ok' => $failed === [],
 			'mode' => $force ? 'refresh_all' : 'refresh_due',
 			'force' => $force,
 			'manifestIds' => $manifestIds,
-			'results' => array_map(fn(MaterializationRunResult $result) => $this->formatRunResult($result), $results),
+			'results' => array_map(
+				fn(MaterializationRunResult $result) => $this->formatRunResult($result),
+				$results
+			),
 			'page' => $this->buildPageResponse($reportingScope->id),
 		];
 	}
@@ -395,14 +504,41 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 		$runs = $this->loadRunRows($reportingScope);
 		$tables = $this->loadTableRows($reportingScope);
 
-		$currentRegistry = array_values(array_filter($registry, fn(array $row) => (int)($row['is_current'] ?? 0) === 1));
-		$failedRuns = array_values(array_filter($runs, fn(array $row) => (string)($row['status'] ?? '') === 'failed'));
-		$runningRuns = array_values(array_filter($runs, fn(array $row) => (string)($row['status'] ?? '') === 'running'));
-		$dueManifests = array_values(array_filter($manifests, fn(array $row) => (bool)($row['is_due'] ?? false)));
+		$currentRegistry = array_values(
+			array_filter(
+				$registry,
+				fn(array $row) => (int)($row['is_current'] ?? 0) === 1
+			)
+		);
+		$failedRuns = array_values(
+			array_filter(
+				$runs,
+				fn(array $row) => (string)($row['status'] ?? '') === 'failed'
+			)
+		);
+		$runningRuns = array_values(
+			array_filter(
+				$runs,
+				fn(array $row) => (string)($row['status'] ?? '') === 'running'
+			)
+		);
+		$dueManifests = array_values(
+			array_filter(
+				$manifests,
+				fn(array $row) => (bool)($row['is_due'] ?? false)
+			)
+		);
 
 		return [
 			'manifest_count' => count($manifests),
-			'enabled_manifest_count' => count(array_values(array_filter($manifests, fn(array $row) => (bool)($row['enabled'] ?? false)))),
+			'enabled_manifest_count' => count(
+				array_values(
+					array_filter(
+						$manifests,
+						fn(array $row) => (bool)($row['enabled'] ?? false)
+					)
+				)
+			),
 			'due_manifest_count' => count($dueManifests),
 			'current_generation_count' => count($currentRegistry),
 			'materialized_table_count' => count($tables),
@@ -462,7 +598,16 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 			}
 		}
 
-		usort($rows, fn(array $a, array $b) => ((int)$a['priority'] <=> (int)$b['priority']) ?: strnatcasecmp((string)$a['id'], (string)$b['id']));
+		usort(
+			$rows,
+			fn(
+				array $a,
+				array $b
+			) => ((int)$a['priority'] <=> (int)$b['priority']) ?: strnatcasecmp(
+				(string)$a['id'],
+				(string)$b['id']
+			)
+		);
 
 		return $rows;
 	}
@@ -486,12 +631,15 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 			'FROM `base3_mat_registry`' . $where . ' ORDER BY logical_table ASC, is_current DESC, published_at DESC, id DESC'
 		);
 
-		return array_map(function(array $row) use ($scopeDefinition): array {
+		return array_map(
+			function(array $row) use ($scopeDefinition): array {
 			$row = $this->normalizeRegistryRow($row);
 			$row['reporting_scope'] = $scopeDefinition->id;
 			$row['reporting_scope_label'] = $scopeDefinition->label;
 			return $row;
-		}, $rows);
+		},
+			$rows
+		);
 	}
 
 	/**
@@ -513,12 +661,15 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 			'FROM `base3_mat_run`' . $where . ' ORDER BY id DESC'
 		);
 
-		return array_map(function(array $row) use ($scopeDefinition): array {
+		return array_map(
+			function(array $row) use ($scopeDefinition): array {
 			$row = $this->normalizeRunRow($row);
 			$row['reporting_scope'] = $scopeDefinition->id;
 			$row['reporting_scope_label'] = $scopeDefinition->label;
 			return $row;
-		}, $rows);
+		},
+			$rows
+		);
 	}
 
 	/**
@@ -581,7 +732,16 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 			];
 		}
 
-		usort($result, fn(array $a, array $b) => strnatcasecmp((string)$a['table_name'], (string)$b['table_name']));
+		usort(
+			$result,
+			fn(
+				array $a,
+				array $b
+			) => strnatcasecmp(
+				(string)$a['table_name'],
+				(string)$b['table_name']
+			)
+		);
 
 		return $result;
 	}
@@ -624,7 +784,13 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 	private function normalizeGridSort(mixed $sortPayload, array $payload): array {
 		$sort = [
 			'key' => $this->readString($payload, 'sortKey', 'id'),
-			'dir' => strtolower($this->readString($payload, 'sortDirection', 'asc')) === 'desc' ? 'desc' : 'asc',
+			'dir' => strtolower(
+				$this->readString(
+					$payload,
+					'sortDirection',
+					'asc'
+				)
+			) === 'desc' ? 'desc' : 'asc',
 			'type' => 'string',
 		];
 
@@ -640,7 +806,17 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 				}
 
 				$sort['dir'] = $dir === 'desc' ? 'desc' : 'asc';
-				$sort['type'] = in_array($type, ['number', 'int', 'float', 'bool', 'string'], true) ? $type : 'string';
+				$sort['type'] = in_array(
+					$type,
+					[
+						'number',
+						'int',
+						'float',
+						'bool',
+						'string'
+					],
+					true
+				) ? $type : 'string';
 			}
 		}
 
@@ -724,13 +900,20 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 		}
 
 		if ($result === 0) {
-			$result = strnatcasecmp((string)($a['id'] ?? $a['manifest_id'] ?? $a['logical_table'] ?? $a['table_name'] ?? ''), (string)($b['id'] ?? $b['manifest_id'] ?? $b['logical_table'] ?? $b['table_name'] ?? ''));
+			$result = strnatcasecmp(
+				(string)($a['id'] ?? $a['manifest_id'] ?? $a['logical_table'] ?? $a['table_name'] ?? ''),
+				(string)($b['id'] ?? $b['manifest_id'] ?? $b['logical_table'] ?? $b['table_name'] ?? '')
+			);
 		}
 
 		return $sort['dir'] === 'desc' ? -$result : $result;
 	}
 
-	private function refreshManifest(IMaterializationService $service, string $manifestId, string $mode): MaterializationRunResult {
+	private function refreshManifest(
+		IMaterializationService $service,
+		string $manifestId,
+		string $mode
+	): MaterializationRunResult {
 		try {
 			return match ($mode) {
 				'full' => $service->buildFull($manifestId),
@@ -896,8 +1079,16 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 		return match ($policy) {
 			'always' => $this->t('schedule_always', 'always'),
 			'manual' => $this->t('schedule_manual', 'manual'),
-			'daily_after' => $this->t('schedule_daily_after', 'daily after %s', (string)($schedule['time'] ?? '02:00')),
-			default => $this->t('schedule_every_seconds', 'every %d sec', (int)($schedule['seconds'] ?? 300))
+			'daily_after' => $this->t(
+				'schedule_daily_after',
+				'daily after %s',
+				(string)($schedule['time'] ?? '02:00')
+			),
+			default => $this->t(
+				'schedule_every_seconds',
+				'every %d sec',
+				(int)($schedule['seconds'] ?? 300)
+			)
 		};
 	}
 
@@ -946,7 +1137,10 @@ abstract class AbstractDataHawkMaterializationDisplay implements IDisplay {
 			'finished_at' => $finishedAt,
 			'started_text' => $this->formatTimestamp($startedAt),
 			'finished_text' => $this->formatTimestamp($finishedAt),
-			'duration' => $startedAt !== null && $finishedAt !== null ? max(0, $finishedAt - $startedAt) : null,
+			'duration' => $startedAt !== null && $finishedAt !== null ? max(
+				0,
+				$finishedAt - $startedAt
+			) : null,
 			'meta' => $this->decodeJson((string)($row['meta_json'] ?? '')),
 		];
 	}

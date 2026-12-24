@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -101,7 +101,14 @@ class DefaultReportQueryService implements ITransactionalQueryService {
 
 		} catch (\Throwable $e) {
 			if ($this->transactionActive) $this->rollbackOnly = true;
-			return new QueryResult([], [], $sqlQuery->sql . "\n\n❌ DB Error: " . $e->getMessage(), false, $affectedRows, $insertId);
+			return new QueryResult(
+				[],
+				[],
+				$sqlQuery->sql . "\n\n❌ DB Error: " . $e->getMessage(),
+				false,
+				$affectedRows,
+				$insertId
+			);
 		}
 
 		// Integrity check (only for non-wildcard SELECT)
@@ -144,16 +151,20 @@ class DefaultReportQueryService implements ITransactionalQueryService {
 	}
 
 	private function isWriteQueryType(string $type): bool {
-		return in_array($type, [
-			'insert',
-			'update',
-			'delete',
-			'create',
-			'alter',
-			'drop',
-			'rename',
-			'truncate'
-		], true);
+		return in_array(
+			$type,
+			[
+				'insert',
+				'update',
+				'delete',
+				'create',
+				'alter',
+				'drop',
+				'rename',
+				'truncate'
+			],
+			true
+		);
 	}
 
 	public function runInTransaction(callable $operation): mixed {
@@ -185,7 +196,11 @@ class DefaultReportQueryService implements ITransactionalQueryService {
 			foreach ($observers as $observer) {
 				try { $observer(); } catch (\Throwable $restoreError) { $failure ??= $restoreError; }
 			}
-			if ($failure !== null) throw new \RuntimeException('Transaction rollback or resource restoration failed.', 0, $failure);
+			if ($failure !== null) throw new \RuntimeException(
+				'Transaction rollback or resource restoration failed.',
+				0,
+				$failure
+			);
 			throw $e;
 		}
 		$observers = $this->commitObservers;
@@ -216,7 +231,8 @@ class DefaultReportQueryService implements ITransactionalQueryService {
 	private function executeTransaction(array $queryJson): QueryResult {
 		$queries = $queryJson['queries'] ?? null;
 		if (!is_array($queries) || empty($queries)) throw new QueryValidationException("Transaction query requires a non-empty 'queries' array.");
-		return $this->runInTransaction(function() use ($queries): QueryResult {
+		return $this->runInTransaction(
+			function() use ($queries): QueryResult {
 			$lastResult = null;
 			$totalAffected = 0;
 			$lastInsertId = null;
@@ -224,7 +240,10 @@ class DefaultReportQueryService implements ITransactionalQueryService {
 				if (!is_array($subQuery) || empty($subQuery['type'])) throw new QueryValidationException("Each transaction subquery must be a query array with a 'type'.");
 				$result = $this->executeQuery($subQuery);
 				$debugSql = $result->debugSql ?? '';
-				if ($debugSql !== '' && str_contains($debugSql, '❌ DB Error:')) throw new \RuntimeException("Transaction subquery failed:\n" . $debugSql);
+				if ($debugSql !== '' && str_contains(
+					$debugSql,
+					'❌ DB Error:'
+				)) throw new \RuntimeException("Transaction subquery failed:\n" . $debugSql);
 				$lastResult = $result;
 				if (is_int($result->affectedRows)) $totalAffected += $result->affectedRows;
 				if (($subQuery['type'] ?? null) === 'insert' && $result->insertId !== null) $lastInsertId = $result->insertId;
@@ -233,7 +252,8 @@ class DefaultReportQueryService implements ITransactionalQueryService {
 			$lastResult->affectedRows = $totalAffected;
 			$lastResult->insertId = $lastInsertId;
 			return $lastResult;
-		});
+		}
+		);
 	}
 
 	public function listDomains(): array {

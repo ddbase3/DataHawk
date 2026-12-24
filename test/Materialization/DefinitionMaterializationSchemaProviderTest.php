@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -25,14 +26,32 @@ use Base3\ResourceFoundation\Api\IMaterializationDefinitionProvider;
 final class DefinitionMaterializationSchemaProviderTest extends TestCase {
 
 	public function testCreatesMaterializedSchemaFromEnabledDefinition(): void {
-		$provider = $this->provider([
-			'orders' => ['definition' => [
-				'id' => 'orders', 'targetSchema' => 'reports', 'logicalTable' => 'monthly_orders',
-				'label' => 'Monthly Orders', 'tags' => ['monthly'],
-				'columns' => [['name' => 'id', 'type' => 'integer', 'required' => true]],
-				'joins' => [['targetTable' => 'customers', 'on' => [['id' => 'customer_id']]]]
-			]]
-		]);
+		$provider = $this->provider(
+			[
+				'orders' => [
+					'definition' => [
+						'id' => 'orders',
+						'targetSchema' => 'reports',
+						'logicalTable' => 'monthly_orders',
+						'label' => 'Monthly Orders',
+						'tags' => ['monthly'],
+						'columns' => [
+							[
+								'name' => 'id',
+								'type' => 'integer',
+								'required' => true
+							]
+						],
+						'joins' => [
+							[
+								'targetTable' => 'customers',
+								'on' => [['id' => 'customer_id']]
+							]
+						]
+					]
+				]
+			]
+		);
 
 		$schema = $provider->getSchema();
 		self::assertCount(1, $schema);
@@ -50,21 +69,41 @@ final class DefinitionMaterializationSchemaProviderTest extends TestCase {
 	}
 
 	public function testSkipsDisabledDatasetsAndDefinitions(): void {
-		$provider = $this->provider([
-			'a' => ['enabled' => false, 'definition' => $this->data('a')],
-			'b' => ['definition' => array_merge($this->data('b'), ['enabled' => 'false'])],
-			'c' => ['enabled' => 'yes', 'definition' => $this->data('c')]
-		]);
+		$provider = $this->provider(
+			[
+				'a' => ['enabled' => false, 'definition' => $this->data('a')],
+				'b' => ['definition' => array_merge($this->data('b'), ['enabled' => 'false'])],
+				'c' => ['enabled' => 'yes', 'definition' => $this->data('c')]
+			]
+		);
 
 		self::assertSame(['c'], array_map(fn($manifest) => $manifest->id, $provider->getManifests()));
 		self::assertNull($provider->getManifest('a'));
 	}
 
 	public function testVariantsSelectHighestPriorityPerId(): void {
-		$provider = $this->provider([
-			'a' => ['definition' => array_merge($this->data('orders'), ['variantPriority' => 3, 'label' => 'Low'])],
-			'b' => ['definition' => array_merge($this->data('orders'), ['variantPriority' => 9, 'label' => 'High'])]
-		]);
+		$provider = $this->provider(
+			[
+				'a' => [
+					'definition' => array_merge(
+						$this->data('orders'),
+						[
+							'variantPriority' => 3,
+							'label' => 'Low'
+						]
+					)
+				],
+				'b' => [
+					'definition' => array_merge(
+						$this->data('orders'),
+						[
+							'variantPriority' => 9,
+							'label' => 'High'
+						]
+					)
+				]
+			]
+		);
 		self::assertCount(1, $provider->getManifests());
 		self::assertSame('High', $provider->getSchema()[0]->label);
 	}
@@ -114,13 +153,32 @@ final class DefinitionMaterializationSchemaProviderTest extends TestCase {
 	public function testRejectsEmptyLogicalTable(): void {
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('logicalTable');
-		$this->provider(['bad' => ['definition' => ['id' => 'orders', 'targetSchema' => 'reports']]])->getManifests();
+		$this->provider(
+			[
+				'bad' => [
+					'definition' => [
+						'id' => 'orders',
+						'targetSchema' => 'reports'
+					]
+				]
+			]
+		)->getManifests();
 	}
 
 	public function testRejectsTargetSchemaMismatchingProviderScope(): void {
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('must match provider scope');
-		$this->provider(['orders' => ['definition' => ['id' => 'orders', 'targetSchema' => 'other', 'logicalTable' => 'orders']]])->getManifests();
+		$this->provider(
+			[
+				'orders' => [
+					'definition' => [
+						'id' => 'orders',
+						'targetSchema' => 'other',
+						'logicalTable' => 'orders'
+					]
+				]
+			]
+		)->getManifests();
 	}
 
 
@@ -157,10 +215,13 @@ final class DefinitionMaterializationSchemaProviderTest extends TestCase {
 		$database->listRows = [['Tables_in_database' => 'shared']];
 		$first = array_merge($this->data('first'), ['conditions' => ['requiresTables' => ['shared']]]);
 		$second = array_merge($this->data('second'), ['conditions' => ['requiresTables' => ['shared']]]);
-		$provider = $this->provider([
-			'first' => ['definition' => $first],
-			'second' => ['definition' => $second]
-		], $database);
+		$provider = $this->provider(
+			[
+				'first' => ['definition' => $first],
+				'second' => ['definition' => $second]
+			],
+			$database
+		);
 		self::assertCount(2, $provider->getManifests());
 		self::assertSame(1, $database->connectCalls);
 		self::assertCount(1, $database->queries);
@@ -190,32 +251,64 @@ final class DefinitionMaterializationSchemaProviderTest extends TestCase {
 		$data['conditionalWhere'] = [
 			'ignored',
 			['where' => ['field' => 'enabled', 'value' => 1]],
-			['conditions' => ['requiresTables' => ['not_present']], 'where' => ['field' => 'disabled', 'value' => 1]]
+			[
+				'conditions' => ['requiresTables' => ['not_present']],
+				'where' => [
+					'field' => 'disabled',
+					'value' => 1
+				]
+			]
 		];
 		$manifest = $this->provider(['orders' => ['definition' => $data]])->getManifest('orders');
 		self::assertSame(['field' => 'enabled', 'value' => 1], $manifest->query['where']);
 	}
 
 	public function testLowerPriorityVariantCannotOverwritePreviouslySelectedManifest(): void {
-		$provider = $this->provider([
-			'a' => ['definition' => array_merge($this->data('orders'), ['variant_priority' => 9, 'label' => 'High'])],
-			'z' => ['definition' => array_merge($this->data('orders'), ['variant_priority' => 1, 'label' => 'Low'])]
-		]);
+		$provider = $this->provider(
+			[
+				'a' => [
+					'definition' => array_merge(
+						$this->data('orders'),
+						[
+							'variant_priority' => 9,
+							'label' => 'High'
+						]
+					)
+				],
+				'z' => [
+					'definition' => array_merge(
+						$this->data('orders'),
+						[
+							'variant_priority' => 1,
+							'label' => 'Low'
+						]
+					)
+				]
+			]
+		);
 		self::assertSame('High', $provider->getSchema()[0]->label);
 	}
 
 	public function testColumnsAndNestedTableMetadataArePreserved(): void {
 		$data = $this->data('orders');
 		$data['table'] = [
-			'label' => 'Nested label', 'description' => 'Nested description',
-			'category' => 'archive', 'tags' => ['private'],
-			'sensitive' => true, 'position' => ['row' => 3],
+			'label' => 'Nested label',
+			'description' => 'Nested description',
+			'category' => 'archive',
+			'tags' => ['private'],
+			'sensitive' => true,
+			'position' => ['row' => 3],
 			'defaultFilters' => [['field' => 'active', 'value' => true]]
 		];
 		$data['fields'] = [
 			'ignored',
-			['name' => 'customer_id', 'type' => 'integer', 'required' => true,
-				'foreignKey' => ['table' => 'customers', 'column' => 'id'], 'tags' => ['key']]
+			[
+				'name' => 'customer_id',
+				'type' => 'integer',
+				'required' => true,
+				'foreignKey' => ['table' => 'customers', 'column' => 'id'],
+				'tags' => ['key']
+			]
 		];
 		$data['joins'] = [
 			'ignored',
@@ -242,7 +335,16 @@ final class DefinitionMaterializationSchemaProviderTest extends TestCase {
 			['fields' => [['name' => '']]],
 			['joins' => [['type' => 'LEFT']]]
 		] as $invalid) {
-			$provider = $this->provider(['invalid' => ['definition' => array_merge($this->data('orders'), $invalid)]]);
+			$provider = $this->provider(
+				[
+					'invalid' => [
+						'definition' => array_merge(
+							$this->data('orders'),
+							$invalid
+						)
+					]
+				]
+			);
 			try {
 				$provider->getSchema();
 				self::fail('Malformed field or join metadata must be rejected.');

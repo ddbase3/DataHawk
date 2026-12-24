@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -44,10 +45,12 @@ final class CompositeMaterializationSchemaProviderTest extends TestCase {
 	}
 
 	public function testRejectsAmbiguousUnqualifiedTables(): void {
-		$provider = $this->provider([
-			'a' => [[new TableMetadata('orders')], []],
-			'b' => [[new TableMetadata('orders')], []]
-		]);
+		$provider = $this->provider(
+			[
+				'a' => [[new TableMetadata('orders')], []],
+				'b' => [[new TableMetadata('orders')], []]
+			]
+		);
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('Materialized table identifier is ambiguous');
 		$provider->getTable('orders');
@@ -135,14 +138,18 @@ final class CompositeMaterializationSchemaProviderTest extends TestCase {
 			$provider = $this->createStub(IMaterializationSchemaProvider::class);
 			$provider->method('getSchema')->willReturn($tables);
 			$provider->method('getManifests')->willReturn($manifests);
-			$provider->method('getTable')->willReturnCallback(static function(string $name) use($tables): ?TableMetadata {
+			$provider->method('getTable')->willReturnCallback(
+				static function(string $name) use($tables): ?TableMetadata {
 				foreach($tables as $table) if($table->name === $name) return $table;
 				return null;
-			});
-			$provider->method('getManifest')->willReturnCallback(static function(string $id) use($manifests): ?MaterializationManifest {
+			}
+			);
+			$provider->method('getManifest')->willReturnCallback(
+				static function(string $id) use($manifests): ?MaterializationManifest {
 				foreach($manifests as $manifest) if($manifest->id === $id) return $manifest;
 				return null;
-			});
+			}
+			);
 			$providers[$scope] = $provider;
 		}
 

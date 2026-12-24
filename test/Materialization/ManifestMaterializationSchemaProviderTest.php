@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -46,10 +47,22 @@ final class ManifestMaterializationSchemaProviderTest extends TestCase {
 	}
 
 	public function testReadsManifestWithSchemaAndFieldMetadata(): void {
-		$this->write('orders.json', [
-			'id' => 'orders', 'logicalTable' => 'monthly_orders', 'targetSchema' => 'reports',
-			'label' => 'Monthly Orders', 'columns' => [['name' => 'id', 'type' => 'integer', 'required' => true]]
-		]);
+		$this->write(
+			'orders.json',
+			[
+				'id' => 'orders',
+				'logicalTable' => 'monthly_orders',
+				'targetSchema' => 'reports',
+				'label' => 'Monthly Orders',
+				'columns' => [
+					[
+						'name' => 'id',
+						'type' => 'integer',
+						'required' => true
+					]
+				]
+			]
+		);
 		$provider = new ManifestMaterializationSchemaProvider($this->directory);
 		self::assertSame('orders', $provider->getManifest('orders')->id);
 		self::assertSame('orders', $provider->getManifest('monthly_orders')->id);
@@ -66,18 +79,48 @@ final class ManifestMaterializationSchemaProviderTest extends TestCase {
 	}
 
 	public function testConditionalMissingTableAllowsActivationWithoutDatabase(): void {
-		$this->write('orders.json', ['id' => 'orders', 'logicalTable' => 'orders', 'conditions' => ['missingTables' => ['missing_table']]]);
+		$this->write(
+			'orders.json',
+			[
+				'id' => 'orders',
+				'logicalTable' => 'orders',
+				'conditions' => ['missingTables' => ['missing_table']]
+			]
+		);
 		self::assertCount(1, (new ManifestMaterializationSchemaProvider($this->directory))->getManifests());
 	}
 
 	public function testConditionalRequiredTableBlocksActivationWithoutDatabase(): void {
-		$this->write('orders.json', ['id' => 'orders', 'logicalTable' => 'orders', 'conditions' => ['requiresTables' => ['missing_table']]]);
+		$this->write(
+			'orders.json',
+			[
+				'id' => 'orders',
+				'logicalTable' => 'orders',
+				'conditions' => ['requiresTables' => ['missing_table']]
+			]
+		);
 		self::assertSame([], (new ManifestMaterializationSchemaProvider($this->directory))->getManifests());
 	}
 
 	public function testSelectsHigherPriorityVariantOfSameManifest(): void {
-		$this->write('a.json', ['id' => 'orders', 'logicalTable' => 'orders', 'label' => 'Low', 'variantPriority' => 1]);
-		$this->write('b.json', ['id' => 'orders', 'logicalTable' => 'orders', 'label' => 'High', 'variantPriority' => 3]);
+		$this->write(
+			'a.json',
+			[
+				'id' => 'orders',
+				'logicalTable' => 'orders',
+				'label' => 'Low',
+				'variantPriority' => 1
+			]
+		);
+		$this->write(
+			'b.json',
+			[
+				'id' => 'orders',
+				'logicalTable' => 'orders',
+				'label' => 'High',
+				'variantPriority' => 3
+			]
+		);
 		$provider = new ManifestMaterializationSchemaProvider($this->directory);
 		self::assertCount(1, $provider->getManifests());
 		self::assertSame('High', $provider->getSchema()[0]->label);
@@ -106,10 +149,14 @@ final class ManifestMaterializationSchemaProviderTest extends TestCase {
 
 
 	public function testActiveManifestCanRequireAnExistingDatabaseTable(): void {
-		$this->write('orders.json', [
-			'id' => 'orders', 'logicalTable' => 'orders',
-			'conditions' => ['requires_tables' => ['source_table']]
-		]);
+		$this->write(
+			'orders.json',
+			[
+				'id' => 'orders',
+				'logicalTable' => 'orders',
+				'conditions' => ['requires_tables' => ['source_table']]
+			]
+		);
 		$database = new DataHawkDatabaseFixture();
 		$database->listRows = [['Tables_in_database' => 'source_table']];
 		$provider = new ManifestMaterializationSchemaProvider($this->directory, $database);
@@ -118,13 +165,23 @@ final class ManifestMaterializationSchemaProviderTest extends TestCase {
 	}
 
 	public function testExistingTableDisablesMissingTableManifest(): void {
-		$this->write('orders.json', [
-			'id' => 'orders', 'logicalTable' => 'orders',
-			'conditions' => ['missing_tables' => ['source_table']]
-		]);
+		$this->write(
+			'orders.json',
+			[
+				'id' => 'orders',
+				'logicalTable' => 'orders',
+				'conditions' => ['missing_tables' => ['source_table']]
+			]
+		);
 		$database = new DataHawkDatabaseFixture();
 		$database->listRows = [['Tables_in_database' => 'source_table']];
-		self::assertSame([], (new ManifestMaterializationSchemaProvider($this->directory, $database))->getManifests());
+		self::assertSame(
+			[],
+			(new ManifestMaterializationSchemaProvider(
+				$this->directory,
+				$database
+			))->getManifests()
+		);
 	}
 
 	public function testManifestDataIsCachedAfterItsOriginalFileDisappears(): void {
@@ -137,34 +194,70 @@ final class ManifestMaterializationSchemaProviderTest extends TestCase {
 	}
 
 	public function testLowerPriorityVariantCannotOverwriteHigherPriorityVariant(): void {
-		$this->write('a.json', ['id' => 'orders', 'logicalTable' => 'orders', 'label' => 'High', 'variant_priority' => 9]);
-		$this->write('z.json', ['id' => 'orders', 'logicalTable' => 'orders', 'label' => 'Low', 'variant_priority' => 1]);
-		self::assertSame('High', (new ManifestMaterializationSchemaProvider($this->directory))->getSchema()[0]->label);
+		$this->write(
+			'a.json',
+			[
+				'id' => 'orders',
+				'logicalTable' => 'orders',
+				'label' => 'High',
+				'variant_priority' => 9
+			]
+		);
+		$this->write(
+			'z.json',
+			[
+				'id' => 'orders',
+				'logicalTable' => 'orders',
+				'label' => 'Low',
+				'variant_priority' => 1
+			]
+		);
+		self::assertSame(
+			'High',
+			(new ManifestMaterializationSchemaProvider($this->directory))->getSchema()[0]->label
+		);
 	}
 
 	public function testSingleConditionalWhereAndDependenciesAreIncluded(): void {
-		$this->write('orders.json', [
-			'id' => 'orders', 'logicalTable' => 'orders',
-			'conditional_where' => [
-				'where' => ['field' => 'active', 'value' => true],
-				'depends_on' => 'first, second, first'
+		$this->write(
+			'orders.json',
+			[
+				'id' => 'orders',
+				'logicalTable' => 'orders',
+				'conditional_where' => [
+					'where' => ['field' => 'active', 'value' => true],
+					'depends_on' => 'first, second, first'
+				]
 			]
-		]);
+		);
 		$manifest = (new ManifestMaterializationSchemaProvider($this->directory))->getManifest('orders');
 		self::assertSame(['field' => 'active', 'value' => true], $manifest->query['where']);
 		self::assertSame(['first', 'second'], $manifest->dependsOn);
 	}
 
 	public function testNestedTableAndFieldMetadataAreReturnedWithoutDroppingRelations(): void {
-		$this->write('orders.json', [
-			'id' => 'orders', 'logicalTable' => 'orders',
-			'table' => ['label' => 'Order facts', 'tags' => ['sales'], 'sensitive' => true],
-			'fields' => [[
-				'name' => 'customer_id', 'type' => 'integer',
-				'foreignKey' => ['table' => 'customers', 'column' => 'id']
-			]],
-			'joins' => [['targetTable' => 'customers', 'type' => 'INNER', 'meta' => ['default' => true]]]
-		]);
+		$this->write(
+			'orders.json',
+			[
+				'id' => 'orders',
+				'logicalTable' => 'orders',
+				'table' => ['label' => 'Order facts', 'tags' => ['sales'], 'sensitive' => true],
+				'fields' => [
+					[
+						'name' => 'customer_id',
+						'type' => 'integer',
+						'foreignKey' => ['table' => 'customers', 'column' => 'id']
+					]
+				],
+				'joins' => [
+					[
+						'targetTable' => 'customers',
+						'type' => 'INNER',
+						'meta' => ['default' => true]
+					]
+				]
+			]
+		);
 		$table = (new ManifestMaterializationSchemaProvider($this->directory))->getSchema()[0];
 		self::assertSame('Order facts', $table->label);
 		self::assertTrue($table->sensitive);
@@ -176,10 +269,14 @@ final class ManifestMaterializationSchemaProviderTest extends TestCase {
 	}
 
 	public function testMalformedJoinIsRejectedWhenBuildingSchema(): void {
-		$this->write('orders.json', [
-			'id' => 'orders', 'logicalTable' => 'orders',
-			'joins' => [['type' => 'LEFT']]
-		]);
+		$this->write(
+			'orders.json',
+			[
+				'id' => 'orders',
+				'logicalTable' => 'orders',
+				'joins' => [['type' => 'LEFT']]
+			]
+		);
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('Materialization join must define a non-empty targetTable');
 		(new ManifestMaterializationSchemaProvider($this->directory))->getSchema();

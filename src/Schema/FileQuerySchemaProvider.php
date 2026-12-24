@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -25,7 +25,9 @@ use Base3\ResourceFoundation\Dto\TableMetadata;
 
 class FileQuerySchemaProvider implements IQuerySchemaProvider {
 
-	/** @var TableMetadata[]|null */
+	/**
+	 * @var TableMetadata[]|null
+	 */
 	private ?array $schema = null;
 
 	public function __construct(
@@ -104,7 +106,8 @@ class FileQuerySchemaProvider implements IQuerySchemaProvider {
 	 * @return FieldMetadata[]
 	 */
 	private function deserializeFields(array $fields): array {
-		return array_map(function(array $field): FieldMetadata {
+		return array_map(
+			function(array $field): FieldMetadata {
 			if(empty($field['name']) || !is_string($field['name'])) {
 				throw new \RuntimeException('Schema field must define a non-empty name.');
 			}
@@ -129,7 +132,9 @@ class FileQuerySchemaProvider implements IQuerySchemaProvider {
 				alias: $field['alias'] ?? null,
 				sensitive: $field['sensitive'] ?? false
 			);
-		}, $fields);
+		},
+			$fields
+		);
 	}
 
 	/**
@@ -137,11 +142,14 @@ class FileQuerySchemaProvider implements IQuerySchemaProvider {
 	 * @return JoinMetadata[]
 	 */
 	private function deserializeJoins(array $joins): array {
-		return array_map(fn(array $join) => new JoinMetadata(
-			targetTable: $join['targetTable'],
-			on: $join['on'] ?? [],
-			type: $join['type'] ?? 'LEFT',
-			meta: $join['meta'] ?? []
-		), $joins);
+		return array_map(
+			fn(array $join) => new JoinMetadata(
+				targetTable: $join['targetTable'],
+				on: $join['on'] ?? [],
+				type: $join['type'] ?? 'LEFT',
+				meta: $join['meta'] ?? []
+			),
+			$joins
+		);
 	}
 }

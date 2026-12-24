@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -72,7 +72,13 @@ class MaterializationRefreshPlanner {
 
 	public function markResult(MaterializationManifest $manifest, MaterializationRunResult $result): void {
 		$now = time();
-		$this->stateStore->set($this->stateKey($manifest, 'last_status'), $result->success ? 'success' : 'failed');
+		$this->stateStore->set(
+			$this->stateKey(
+				$manifest,
+				'last_status'
+			),
+			$result->success ? 'success' : 'failed'
+		);
 		$this->stateStore->set($this->stateKey($manifest, 'last_message'), $result->message);
 
 		if($result->rowCount !== null) {
@@ -158,13 +164,20 @@ class MaterializationRefreshPlanner {
 				continue;
 			}
 
-			$matches = array_keys(array_filter(
-				$manifests,
-				fn(MaterializationManifest $manifest) => $manifest->id === $localId
-			));
+			$matches = array_keys(
+				array_filter(
+					$manifests,
+					fn(MaterializationManifest $manifest) => $manifest->id === $localId
+				)
+			);
 
 			if(count($matches) > 1) {
-				throw new RuntimeException('Configured materialization id is ambiguous: ' . $localId . ' (' . implode(', ', $matches) . ')');
+				throw new RuntimeException(
+					'Configured materialization id is ambiguous: ' . $localId . ' (' . implode(
+						', ',
+						$matches
+					) . ')'
+				);
 			}
 
 			if($matches !== []) {
@@ -263,14 +276,24 @@ class MaterializationRefreshPlanner {
 			}
 
 			if($this->shouldRefreshDependency($manifest, $dependency, $force)) {
-				$this->addManifestWithRequiredDependencies($dependencyKey, $manifests, $result, $seen, $force);
+				$this->addManifestWithRequiredDependencies(
+					$dependencyKey,
+					$manifests,
+					$result,
+					$seen,
+					$force
+				);
 			}
 		}
 
 		$result[] = $manifestId;
 	}
 
-	private function shouldRefreshDependency(MaterializationManifest $parent, MaterializationManifest $dependency, bool $force): bool {
+	private function shouldRefreshDependency(
+		MaterializationManifest $parent,
+		MaterializationManifest $dependency,
+		bool $force
+	): bool {
 		if($force) {
 			return true;
 		}
@@ -335,7 +358,14 @@ class MaterializationRefreshPlanner {
 			foreach($manifest->dependsOn as $dependencyId) {
 				$dependencyKey = $this->resolveDependencyKey($manifestId, $dependencyId, $manifests);
 				if($dependencyKey !== null && isset($wanted[$dependencyKey])) {
-					$this->visitManifest($dependencyKey, $wanted, $manifests, $visited, $visiting, $result);
+					$this->visitManifest(
+						$dependencyKey,
+						$wanted,
+						$manifests,
+						$visited,
+						$visiting,
+						$result
+					);
 				}
 			}
 		}
@@ -363,13 +393,20 @@ class MaterializationRefreshPlanner {
 			}
 		}
 
-		$matches = array_keys(array_filter(
-			$manifests,
-			fn(MaterializationManifest $manifest) => $manifest->id === $dependencyLocalId
-		));
+		$matches = array_keys(
+			array_filter(
+				$manifests,
+				fn(MaterializationManifest $manifest) => $manifest->id === $dependencyLocalId
+			)
+		);
 
 		if(count($matches) > 1) {
-			throw new RuntimeException('Materialization dependency is ambiguous: ' . $dependencyLocalId . ' (' . implode(', ', $matches) . ')');
+			throw new RuntimeException(
+				'Materialization dependency is ambiguous: ' . $dependencyLocalId . ' (' . implode(
+					', ',
+					$matches
+				) . ')'
+			);
 		}
 
 		return $matches[0] ?? null;

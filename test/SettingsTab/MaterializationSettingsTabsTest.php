@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -40,7 +41,10 @@ final class MaterializationSettingsTabsTest extends TestCase {
 		];
 
 		foreach($expected as $class => [$suffix, $order]) {
-			$tab = new $class($this->createStub(ITranslation::class), $this->createStub(IAuthorizationService::class));
+			$tab = new $class(
+				$this->createStub(ITranslation::class),
+				$this->createStub(IAuthorizationService::class)
+			);
 			self::assertSame('datahawksettingstab', $tab->getParentTabName());
 			self::assertSame('datahawkmaterialization' . $suffix . 'display', $tab->getDisplayName());
 			self::assertSame($order, $tab->getOrder());
@@ -56,7 +60,12 @@ final class MaterializationSettingsTabsTest extends TestCase {
 		$authorization->method('getDefaultAuthority')->willReturn('host');
 		$authorization->method('decide')->willReturn(AuthorizationDecision::allow());
 
-		self::assertTrue((new DatahawkmaterializationoverviewSettingsTab($this->createStub(ITranslation::class), $authorization))->isVisible());
+		self::assertTrue(
+			(new DatahawkmaterializationoverviewSettingsTab(
+				$this->createStub(ITranslation::class),
+				$authorization
+			))->isVisible()
+		);
 	}
 
 	public function testExplicitDenyAndIndeterminateNeverMakeFeatureTabVisible(): void {
@@ -64,7 +73,12 @@ final class MaterializationSettingsTabsTest extends TestCase {
 			$authorization = $this->createStub(IAuthorizationService::class);
 			$authorization->method('getDefaultAuthority')->willReturn('host');
 			$authorization->method('decide')->willReturn($decision);
-			self::assertFalse((new DatahawkmaterializationoverviewSettingsTab($this->createStub(ITranslation::class), $authorization))->isVisible());
+			self::assertFalse(
+				(new DatahawkmaterializationoverviewSettingsTab(
+					$this->createStub(ITranslation::class),
+					$authorization
+				))->isVisible()
+			);
 		}
 	}
 
@@ -73,6 +87,11 @@ final class MaterializationSettingsTabsTest extends TestCase {
 		$authorization->method('getDefaultAuthority')->willReturn('host');
 		$authorization->method('decide')->willThrowException(new \RuntimeException('authority unavailable'));
 
-		self::assertFalse((new DatahawkmaterializationoverviewSettingsTab($this->createStub(ITranslation::class), $authorization))->isVisible());
+		self::assertFalse(
+			(new DatahawkmaterializationoverviewSettingsTab(
+				$this->createStub(ITranslation::class),
+				$authorization
+			))->isVisible()
+		);
 	}
 }

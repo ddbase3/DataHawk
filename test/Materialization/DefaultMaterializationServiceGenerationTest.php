@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -35,7 +36,10 @@ final class DefaultMaterializationServiceGenerationTest extends TestCase {
 		$result = $this->service($this->manifest(), $database)->buildFull('orders');
 		self::assertTrue($result->success);
 		self::assertSame(14, $result->rowCount);
-		self::assertStringContainsString('SELECT COUNT(*) FROM `base3_mat_reports_orders_', $database->queries[0]);
+		self::assertStringContainsString(
+			'SELECT COUNT(*) FROM `base3_mat_reports_orders_',
+			$database->queries[0]
+		);
 	}
 
 	public function testMissingDatabaseRowCountFallsBackToInsertedRows(): void {
@@ -48,16 +52,59 @@ final class DefaultMaterializationServiceGenerationTest extends TestCase {
 
 	public function testColumnTypeMappingsIncludePrimitiveAndExplicitSqlTypes(): void {
 		$manifest = $this->manifest();
-		$types = ['int', 'smallint', 'tinyint', 'bool', 'float', 'double', 'date', 'datetime', 'timestamp', 'text', 'longtext', 'json', 'varchar(16)', 'mystery'];
-		$manifest->columns = array_map(static fn(string $type): array => ['name' => 'col_' . str_replace(['(', ')'], '_', $type), 'type' => $type], $types);
+		$types = [
+			'int',
+			'smallint',
+			'tinyint',
+			'bool',
+			'float',
+			'double',
+			'date',
+			'datetime',
+			'timestamp',
+			'text',
+			'longtext',
+			'json',
+			'varchar(16)',
+			'mystery'
+		];
+		$manifest->columns = array_map(
+			static fn(string $type): array => [
+				'name' => 'col_' . str_replace(
+					[
+						'(',
+						')'
+					],
+					'_',
+					$type
+				),
+				'type' => $type
+			],
+			$types
+		);
 		$issued = [];
 		$queries = $this->queryService($issued);
 		$result = $this->service($manifest, null, null, $queries)->buildFull('orders');
 		self::assertTrue($result->success);
-		self::assertSame([
-			'INT', 'SMALLINT', 'TINYINT', 'TINYINT(1)', 'FLOAT', 'DOUBLE', 'DATE',
-			'DATETIME', 'TIMESTAMP', 'TEXT', 'LONGTEXT', 'JSON', 'VARCHAR(16)', 'VARCHAR(255)'
-		], array_column($issued[0]['columns'], 'type'));
+		self::assertSame(
+			[
+				'INT',
+				'SMALLINT',
+				'TINYINT',
+				'TINYINT(1)',
+				'FLOAT',
+				'DOUBLE',
+				'DATE',
+				'DATETIME',
+				'TIMESTAMP',
+				'TEXT',
+				'LONGTEXT',
+				'JSON',
+				'VARCHAR(16)',
+				'VARCHAR(255)'
+			],
+			array_column($issued[0]['columns'], 'type')
+		);
 	}
 
 	public function testExplicitSourceQuerySchemaIsNotOverwritten(): void {
@@ -107,14 +154,32 @@ final class DefaultMaterializationServiceGenerationTest extends TestCase {
 		$database = new DataHawkDatabaseFixture();
 		$database->scalarValue = '9';
 		$registry = $this->createMock(IMaterializationRegistry::class);
-		$registry->expects($this->once())->method('getCurrentGeneration')->with('source', 'orders')->willReturn(new MaterializationGeneration('source', 'orders', 'base3_mat_source_orders_1', '1'));
+		$registry->expects($this->once())->method('getCurrentGeneration')->with(
+			'source',
+			'orders'
+		)->willReturn(
+			new MaterializationGeneration(
+				'source',
+				'orders',
+				'base3_mat_source_orders_1',
+				'1'
+			)
+		);
 		$registry->expects($this->once())->method('publishGeneration');
 		$issued = [];
-		$result = $this->service($manifest, $database, $registry, $this->queryService($issued))->buildFull('orders');
+		$result = $this->service(
+			$manifest,
+			$database,
+			$registry,
+			$this->queryService($issued)
+		)->buildFull('orders');
 		self::assertTrue($result->success);
 		self::assertSame(9, $result->rowCount);
 		self::assertSame(['create'], array_column($issued, 'type'));
-		self::assertStringContainsString('SELECT id FROM `base3_mat_source_orders_1`', $database->nonQueries[0]);
+		self::assertStringContainsString(
+			'SELECT id FROM `base3_mat_source_orders_1`',
+			$database->nonQueries[0]
+		);
 	}
 
 	public function testRawSelectUnqualifiedReferenceUsesSourceSchema(): void {
@@ -123,9 +188,24 @@ final class DefaultMaterializationServiceGenerationTest extends TestCase {
 		$manifest->query = ['type' => 'raw-sql-select', 'sql' => 'SELECT id FROM {{table:orders}}'];
 		$database = new DataHawkDatabaseFixture();
 		$registry = $this->createMock(IMaterializationRegistry::class);
-		$registry->expects($this->once())->method('getCurrentGeneration')->with('source', 'orders')->willReturn(new MaterializationGeneration('source', 'orders', 'base3_mat_source_orders_2', '2'));
+		$registry->expects($this->once())->method('getCurrentGeneration')->with(
+			'source',
+			'orders'
+		)->willReturn(
+			new MaterializationGeneration(
+				'source',
+				'orders',
+				'base3_mat_source_orders_2',
+				'2'
+			)
+		);
 		$issued = [];
-		$result = $this->service($manifest, $database, $registry, $this->queryService($issued))->buildFull('orders');
+		$result = $this->service(
+			$manifest,
+			$database,
+			$registry,
+			$this->queryService($issued)
+		)->buildFull('orders');
 		self::assertTrue($result->success);
 		self::assertStringContainsString('FROM `base3_mat_source_orders_2`', $database->nonQueries[0]);
 	}
@@ -136,7 +216,17 @@ final class DefaultMaterializationServiceGenerationTest extends TestCase {
 		$manifest->query = ['type' => 'raw_select', 'sql' => 'SELECT id FROM {{table:orders}}'];
 		$database = new DataHawkDatabaseFixture();
 		$registry = $this->createMock(IMaterializationRegistry::class);
-		$registry->expects($this->once())->method('getCurrentGeneration')->with('reports', 'orders')->willReturn(new MaterializationGeneration('reports', 'orders', 'base3_mat_reports_orders_2', '2'));
+		$registry->expects($this->once())->method('getCurrentGeneration')->with(
+			'reports',
+			'orders'
+		)->willReturn(
+			new MaterializationGeneration(
+				'reports',
+				'orders',
+				'base3_mat_reports_orders_2',
+				'2'
+			)
+		);
 		$result = $this->service($manifest, $database, $registry)->buildFull('orders');
 		self::assertTrue($result->success);
 		self::assertStringContainsString('FROM `base3_mat_reports_orders_2`', $database->nonQueries[0]);
@@ -151,7 +241,16 @@ final class DefaultMaterializationServiceGenerationTest extends TestCase {
 		$result = $this->service($manifest, $database, $registry)->buildFull('orders');
 		self::assertFalse($result->success);
 		self::assertStringContainsString('non-empty sql', $result->message);
-		self::assertSame([], array_filter($database->nonQueries, static fn(string $sql): bool => str_starts_with($sql, 'INSERT INTO')));
+		self::assertSame(
+			[],
+			array_filter(
+				$database->nonQueries,
+				static fn(string $sql): bool => str_starts_with(
+					$sql,
+					'INSERT INTO'
+				)
+			)
+		);
 	}
 
 	public function testRawSelectRejectsUnpublishedPhysicalReference(): void {
@@ -159,7 +258,10 @@ final class DefaultMaterializationServiceGenerationTest extends TestCase {
 		$manifest->query = ['type' => 'raw_select', 'sql' => 'SELECT id FROM {{table:source.unknown}}'];
 		$database = new DataHawkDatabaseFixture();
 		$registry = $this->createMock(IMaterializationRegistry::class);
-		$registry->expects($this->once())->method('getCurrentGeneration')->with('source', 'unknown')->willReturn(null);
+		$registry->expects($this->once())->method('getCurrentGeneration')->with(
+			'source',
+			'unknown'
+		)->willReturn(null);
 		$registry->expects($this->never())->method('publishGeneration');
 		$result = $this->service($manifest, $database, $registry)->buildFull('orders');
 		self::assertFalse($result->success);
@@ -171,12 +273,28 @@ final class DefaultMaterializationServiceGenerationTest extends TestCase {
 		$manifest->query = ['type' => 'raw_select', 'sql' => 'SELECT id FROM {{table:source.orders}}'];
 		$database = new DataHawkDatabaseFixture();
 		$registry = $this->createMock(IMaterializationRegistry::class);
-		$registry->expects($this->once())->method('getCurrentGeneration')->willReturn(new MaterializationGeneration('source', 'orders', 'orders;DROP', '1'));
+		$registry->expects($this->once())->method('getCurrentGeneration')->willReturn(
+			new MaterializationGeneration(
+				'source',
+				'orders',
+				'orders;DROP',
+				'1'
+			)
+		);
 		$registry->expects($this->never())->method('publishGeneration');
 		$result = $this->service($manifest, $database, $registry)->buildFull('orders');
 		self::assertFalse($result->success);
 		self::assertStringContainsString('Unsafe materialization physical table name', $result->message);
-		self::assertSame([], array_filter($database->nonQueries, static fn(string $sql): bool => str_starts_with($sql, 'INSERT INTO')));
+		self::assertSame(
+			[],
+			array_filter(
+				$database->nonQueries,
+				static fn(string $sql): bool => str_starts_with(
+					$sql,
+					'INSERT INTO'
+				)
+			)
+		);
 	}
 
 	public function testCleanupRemovesOnlyOldNonCurrentGenerations(): void {
@@ -190,7 +308,14 @@ final class DefaultMaterializationServiceGenerationTest extends TestCase {
 		$database->onListQuery = static function(string $sql) use ($database, $newer, $old, $oldest): array {
 			foreach($database->queries as $query) {
 				if(preg_match('/^SELECT COUNT\(\*\) FROM `([^`]+)`$/', $query, $matches) === 1) {
-					return [$matches[1], $newer, $old, $oldest, 'another_table', 'base3_mat_reports_orders_unsafe.name'];
+					return [
+						$matches[1],
+						$newer,
+						$old,
+						$oldest,
+						'another_table',
+						'base3_mat_reports_orders_unsafe.name'
+					];
 				}
 			}
 			return [];
@@ -201,7 +326,13 @@ final class DefaultMaterializationServiceGenerationTest extends TestCase {
 		self::assertSame([$old, $oldest], $result->meta['cleanup']['dropped']);
 		self::assertContains($result->generation->physicalTable, $result->meta['cleanup']['kept']);
 		self::assertContains($newer, $result->meta['cleanup']['kept']);
-		self::assertStringContainsString('DROP TABLE IF EXISTS `' . $oldest . '`', implode(' ', $database->nonQueries));
+		self::assertStringContainsString(
+			'DROP TABLE IF EXISTS `' . $oldest . '`',
+			implode(
+				' ',
+				$database->nonQueries
+			)
+		);
 	}
 
 	public function testCleanupKeepsCurrentGenerationEvenIfMoreRecentTablesExist(): void {
@@ -255,7 +386,10 @@ final class DefaultMaterializationServiceGenerationTest extends TestCase {
 
 	private function manifest(): MaterializationManifest {
 		return new MaterializationManifest(
-			id: 'orders', sourceSchema: 'source', targetSchema: 'reports', logicalTable: 'orders',
+			id: 'orders',
+			sourceSchema: 'source',
+			targetSchema: 'reports',
+			logicalTable: 'orders',
 			query: ['type' => 'select', 'table' => 'sales'],
 			columns: [['name' => 'id', 'type' => 'integer']]
 		);
@@ -263,14 +397,21 @@ final class DefaultMaterializationServiceGenerationTest extends TestCase {
 
 	private function queryService(array &$issued): IQueryService {
 		$queries = $this->createStub(IQueryService::class);
-		$queries->method('executeQuery')->willReturnCallback(static function(array $query) use (&$issued): QueryResult {
+		$queries->method('executeQuery')->willReturnCallback(
+			static function(array $query) use (&$issued): QueryResult {
 			$issued[] = $query;
 			return new QueryResult([], [], affectedRows: 3);
-		});
+		}
+		);
 		return $queries;
 	}
 
-	private function service(MaterializationManifest $manifest, ?DataHawkDatabaseFixture $database = null, ?IMaterializationRegistry $registry = null, ?IQueryService $queries = null): DefaultMaterializationService {
+	private function service(
+		MaterializationManifest $manifest,
+		?DataHawkDatabaseFixture $database = null,
+		?IMaterializationRegistry $registry = null,
+		?IQueryService $queries = null
+	): DefaultMaterializationService {
 		$provider = $this->createStub(IMaterializationManifestProvider::class);
 		$provider->method('getManifest')->willReturn($manifest);
 		$registry ??= $this->createStub(IMaterializationRegistry::class);
@@ -278,7 +419,14 @@ final class DefaultMaterializationServiceGenerationTest extends TestCase {
 			$issued = [];
 			$queries = $this->queryService($issued);
 		}
-		return new DefaultMaterializationService($provider, $queries, $registry, new MaterializationPhysicalTableNameGenerator(), null, $database);
+		return new DefaultMaterializationService(
+			$provider,
+			$queries,
+			$registry,
+			new MaterializationPhysicalTableNameGenerator(),
+			null,
+			$database
+		);
 	}
 }
 

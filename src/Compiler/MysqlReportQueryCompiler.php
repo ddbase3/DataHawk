@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -48,7 +48,7 @@ class MysqlReportQueryCompiler implements IQueryCompiler {
 	 * Compiles a structured query into a SQLQuery DTO.
 	 *
 	 * @param array $query Structured query input
-	 * @return QueryStatement 
+	 * @return QueryStatement
 	 * @throws QueryValidationException
 	 */
 	public function compile(array $query): QueryStatement {
@@ -61,4 +61,3 @@ class MysqlReportQueryCompiler implements IQueryCompiler {
 		return $compiler->compile($query);
 	}
 }
-

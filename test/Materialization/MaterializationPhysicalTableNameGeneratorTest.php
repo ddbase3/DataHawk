@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -32,12 +33,22 @@ final class MaterializationPhysicalTableNameGeneratorTest extends TestCase {
 	}
 
 	public function testBuildsPrefixFromTargetSchemaAndLogicalTable(): void {
-		$manifest = new MaterializationManifest('ignored', targetSchema: ' Reports-West ', logicalTable: 'Monthly Revenue');
-		self::assertSame('base3_mat_reports_west_monthly_revenue', (new MaterializationPhysicalTableNameGenerator())->getPhysicalPrefix($manifest));
+		$manifest = new MaterializationManifest(
+			'ignored',
+			targetSchema: ' Reports-West ',
+			logicalTable: 'Monthly Revenue'
+		);
+		self::assertSame(
+			'base3_mat_reports_west_monthly_revenue',
+			(new MaterializationPhysicalTableNameGenerator())->getPhysicalPrefix($manifest)
+		);
 	}
 
 	public function testFallsBackToManifestIdWithoutLogicalTable(): void {
-		self::assertSame('base3_mat_orders', (new MaterializationPhysicalTableNameGenerator())->getPhysicalPrefix(new MaterializationManifest('Orders')));
+		self::assertSame(
+			'base3_mat_orders',
+			(new MaterializationPhysicalTableNameGenerator())->getPhysicalPrefix(new MaterializationManifest('Orders'))
+		);
 	}
 
 	public function testRespectsCustomDefaultPrefix(): void {
@@ -47,7 +58,13 @@ final class MaterializationPhysicalTableNameGeneratorTest extends TestCase {
 
 	public function testGenerationIdentifiersAreNormalized(): void {
 		$generator = new MaterializationPhysicalTableNameGenerator();
-		self::assertSame('base3_mat_orders_x_y_z', $generator->getGenerationTableName(new MaterializationManifest('orders'), ' X---Y Z '));
+		self::assertSame(
+			'base3_mat_orders_x_y_z',
+			$generator->getGenerationTableName(
+				new MaterializationManifest('orders'),
+				' X---Y Z '
+			)
+		);
 	}
 
 	public function testAutomaticallyGeneratedNameHasTimestampSuffix(): void {
@@ -58,13 +75,21 @@ final class MaterializationPhysicalTableNameGeneratorTest extends TestCase {
 	public function testRejectsEmptyExplicitPrefixAfterNormalization(): void {
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('must not be empty');
-		(new MaterializationPhysicalTableNameGenerator())->getPhysicalPrefix(new MaterializationManifest('orders', physicalPrefix: '---'));
+		(new MaterializationPhysicalTableNameGenerator())->getPhysicalPrefix(
+			new MaterializationManifest(
+				'orders',
+				physicalPrefix: '---'
+			)
+		);
 	}
 
 	public function testRejectsEmptyGenerationAfterNormalization(): void {
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('must not be empty');
-		(new MaterializationPhysicalTableNameGenerator())->getGenerationTableName(new MaterializationManifest('orders'), '---');
+		(new MaterializationPhysicalTableNameGenerator())->getGenerationTableName(
+			new MaterializationManifest('orders'),
+			'---'
+		);
 	}
 
 	public function testRejectsEmptyFallbackIdentifier(): void {

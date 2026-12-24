@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -39,7 +40,13 @@ final class MaterializationRefreshJobTest extends TestCase {
 	}
 
 	public function testConfiguredActivationAndPriorityAreReadFromJobConfiguration(): void {
-		$job = $this->job([], ['datahawkmaterializationrefreshjob.active' => '1', 'datahawkmaterializationrefreshjob.priority' => 7]);
+		$job = $this->job(
+			[],
+			[
+				'datahawkmaterializationrefreshjob.active' => '1',
+				'datahawkmaterializationrefreshjob.priority' => 7
+			]
+		);
 		self::assertTrue($job->isActive());
 		self::assertSame(7, $job->getPriority());
 	}
@@ -49,24 +56,39 @@ final class MaterializationRefreshJobTest extends TestCase {
 	}
 
 	public function testMissingMaterializationServiceSkips(): void {
-		self::assertSame('Skip (materialization service is not wired)', $this->job([
-			IMaterializationManifestProvider::class => $this->provider([])
-		])->go());
+		self::assertSame(
+			'Skip (materialization service is not wired)',
+			$this->job(
+				[
+					IMaterializationManifestProvider::class => $this->provider([])
+				]
+			)->go()
+		);
 	}
 
 	public function testMissingRegistrySkips(): void {
-		self::assertSame('Skip (materialization registry is not wired)', $this->job([
-			IMaterializationManifestProvider::class => $this->provider([]),
-			IMaterializationService::class => $this->createStub(IMaterializationService::class)
-		])->go());
+		self::assertSame(
+			'Skip (materialization registry is not wired)',
+			$this->job(
+				[
+					IMaterializationManifestProvider::class => $this->provider([]),
+					IMaterializationService::class => $this->createStub(IMaterializationService::class)
+				]
+			)->go()
+		);
 	}
 
 	public function testMissingStateStoreSkipsInsteadOfRunningWithoutSchedule(): void {
-		self::assertSame('Skip (state store is not wired; manifest scheduling requires IStateStore)', $this->job([
-			IMaterializationManifestProvider::class => $this->provider([]),
-			IMaterializationService::class => $this->createStub(IMaterializationService::class),
-			IMaterializationRegistry::class => $this->createStub(IMaterializationRegistry::class)
-		])->go());
+		self::assertSame(
+			'Skip (state store is not wired; manifest scheduling requires IStateStore)',
+			$this->job(
+				[
+					IMaterializationManifestProvider::class => $this->provider([]),
+					IMaterializationService::class => $this->createStub(IMaterializationService::class),
+					IMaterializationRegistry::class => $this->createStub(IMaterializationRegistry::class)
+				]
+			)->go()
+		);
 	}
 
 	public function testNoMaterializationsDueSkips(): void {
@@ -84,7 +106,14 @@ final class MaterializationRefreshJobTest extends TestCase {
 	public function testRefreshesDueManifestAndRecordsSuccess(): void {
 		$manifest = $this->manifest('orders');
 		$service = $this->createMock(IMaterializationService::class);
-		$service->expects($this->once())->method('refresh')->with('reports:orders')->willReturn(new MaterializationRunResult('reports:orders', true, 'ok', rowCount: 12));
+		$service->expects($this->once())->method('refresh')->with('reports:orders')->willReturn(
+			new MaterializationRunResult(
+				'reports:orders',
+				true,
+				'ok',
+				rowCount: 12
+			)
+		);
 		$output = $this->wiredJob([$manifest], $service)->go();
 
 		self::assertStringContainsString('1/1 succeeded', $output);
@@ -94,25 +123,53 @@ final class MaterializationRefreshJobTest extends TestCase {
 	public function testFullModeInvokesFullBuildInsteadOfRefresh(): void {
 		$manifest = $this->manifest('orders');
 		$service = $this->createMock(IMaterializationService::class);
-		$service->expects($this->once())->method('buildFull')->with('reports:orders')->willReturn(new MaterializationRunResult('reports:orders', true));
+		$service->expects($this->once())->method('buildFull')->with('reports:orders')->willReturn(
+			new MaterializationRunResult(
+				'reports:orders',
+				true
+			)
+		);
 		$service->expects($this->never())->method('refresh');
-		$output = $this->wiredJob([$manifest], $service, ['datahawkmaterializationrefreshjob.mode' => 'full'])->go();
+		$output = $this->wiredJob(
+			[$manifest],
+			$service,
+			['datahawkmaterializationrefreshjob.mode' => 'full']
+		)->go();
 		self::assertStringContainsString('mode: full', $output);
 	}
 
 	public function testIncrementalModeInvokesIncrementalBuild(): void {
 		$manifest = $this->manifest('orders');
 		$service = $this->createMock(IMaterializationService::class);
-		$service->expects($this->once())->method('buildIncremental')->with('reports:orders')->willReturn(new MaterializationRunResult('reports:orders', false, 'incremental unavailable'));
-		$output = $this->wiredJob([$manifest], $service, ['datahawkmaterializationrefreshjob.mode' => 'incremental'])->go();
+		$service->expects($this->once())->method('buildIncremental')->with('reports:orders')->willReturn(
+			new MaterializationRunResult(
+				'reports:orders',
+				false,
+				'incremental unavailable'
+			)
+		);
+		$output = $this->wiredJob(
+			[$manifest],
+			$service,
+			['datahawkmaterializationrefreshjob.mode' => 'incremental']
+		)->go();
 		self::assertStringContainsString('finished with failures', $output);
 		self::assertStringContainsString('incremental unavailable', $output);
 	}
 
 	public function testInvalidBuildModeFallsBackToRefresh(): void {
 		$service = $this->createMock(IMaterializationService::class);
-		$service->expects($this->once())->method('refresh')->willReturn(new MaterializationRunResult('reports:orders', true));
-		$output = $this->wiredJob([$this->manifest('orders')], $service, ['datahawkmaterializationrefreshjob.mode' => 'invalid'])->go();
+		$service->expects($this->once())->method('refresh')->willReturn(
+			new MaterializationRunResult(
+				'reports:orders',
+				true
+			)
+		);
+		$output = $this->wiredJob(
+			[$this->manifest('orders')],
+			$service,
+			['datahawkmaterializationrefreshjob.mode' => 'invalid']
+		)->go();
 		self::assertStringContainsString('mode: refresh', $output);
 	}
 
@@ -133,38 +190,68 @@ final class MaterializationRefreshJobTest extends TestCase {
 
 	public function testForceStateActivatesManualManifestAndIsCleared(): void {
 		$service = $this->createMock(IMaterializationService::class);
-		$service->expects($this->once())->method('refresh')->willReturn(new MaterializationRunResult('reports:orders', true));
+		$service->expects($this->once())->method('refresh')->willReturn(
+			new MaterializationRunResult(
+				'reports:orders',
+				true
+			)
+		);
 		$deleted = [];
 		$state = $this->createStub(IStateStore::class);
-		$state->method('get')->willReturnCallback(static fn(string $key, mixed $default = null): mixed =>
+		$state->method('get')->willReturnCallback(
+			static fn(string $key, mixed $default = null): mixed =>
 			$key === 'datahawk.job.materializationrefresh.force' ? 'yes' : $default
 		);
 		$state->method('has')->willReturnCallback(static fn(string $key): bool => $key === 'datahawk.job.materializationrefresh.force');
-		$state->method('delete')->willReturnCallback(static function(string $key) use (&$deleted): bool {
+		$state->method('delete')->willReturnCallback(
+			static function(string $key) use (&$deleted): bool {
 			$deleted[] = $key;
 			return true;
-		});
+		}
+		);
 
-		$output = $this->wiredJob([$this->manifest('orders', ['policy' => 'manual'])], $service, [], $state)->go();
+		$output = $this->wiredJob(
+			[
+				$this->manifest(
+					'orders',
+					['policy' => 'manual']
+				)
+			],
+			$service,
+			[],
+			$state
+		)->go();
 		self::assertStringContainsString('force: 1', $output);
 		self::assertSame(['datahawk.job.materializationrefresh.force'], $deleted);
 	}
 
 	public function testCanFilterSpecificManifestsViaConfiguration(): void {
 		$service = $this->createMock(IMaterializationService::class);
-		$service->expects($this->once())->method('refresh')->with('reports:second')->willReturn(new MaterializationRunResult('reports:second', true));
-		$job = $this->wiredJob([$this->manifest('first'), $this->manifest('second')], $service, [
-			'datahawkmaterializationrefreshjob.manifests' => 'second,missing'
-		]);
+		$service->expects($this->once())->method('refresh')->with('reports:second')->willReturn(
+			new MaterializationRunResult(
+				'reports:second',
+				true
+			)
+		);
+		$job = $this->wiredJob(
+			[$this->manifest('first'), $this->manifest('second')],
+			$service,
+			[
+				'datahawkmaterializationrefreshjob.manifests' => 'second,missing'
+			]
+		);
 		self::assertStringContainsString('due: reports:second', $job->go());
 	}
 
 
 	public function testCleanupRunsBeforeScheduleAndRecordsCompletion(): void {
 		$registry = $this->createMock(DatabaseMaterializationRegistry::class);
-		$registry->expects($this->once())->method('cleanupHistory')->with(4)->willReturn([
-			'registry' => ['deleted' => 2], 'runs' => ['deleted' => 3]
-		]);
+		$registry->expects($this->once())->method('cleanupHistory')->with(4)->willReturn(
+			[
+				'registry' => ['deleted' => 2],
+				'runs' => ['deleted' => 3]
+			]
+		);
 		$state = $this->createMock(IStateStore::class);
 		$state->expects($this->once())->method('set')->with(
 			'datahawk.job.materializationrefresh.cleanup.lastrun',
@@ -173,7 +260,11 @@ final class MaterializationRefreshJobTest extends TestCase {
 		$state->expects($this->once())->method('flush');
 		self::assertSame(
 			'Materialization history cleanup done (registry deleted: 2, runs deleted: 3)',
-			$this->maintenanceJob($registry, $state, ['datahawkmaterializationrefreshjob.cleanup.keep_runs_per_manifest' => 4])->go()
+			$this->maintenanceJob(
+				$registry,
+				$state,
+				['datahawkmaterializationrefreshjob.cleanup.keep_runs_per_manifest' => 4]
+			)->go()
 		);
 	}
 
@@ -182,9 +273,16 @@ final class MaterializationRefreshJobTest extends TestCase {
 			$registry = $this->createMock(DatabaseMaterializationRegistry::class);
 			$registry->expects($this->never())->method('cleanupHistory');
 			$state = $this->createStub(IStateStore::class);
-			self::assertSame('Skip (no materializations due)', $this->maintenanceJob($registry, $state, [
-				'datahawkmaterializationrefreshjob.cleanup.enabled' => $disabled
-			])->go());
+			self::assertSame(
+				'Skip (no materializations due)',
+				$this->maintenanceJob(
+					$registry,
+					$state,
+					[
+						'datahawkmaterializationrefreshjob.cleanup.enabled' => $disabled
+					]
+				)->go()
+			);
 		}
 	}
 
@@ -192,24 +290,40 @@ final class MaterializationRefreshJobTest extends TestCase {
 		$registry = $this->createMock(DatabaseMaterializationRegistry::class);
 		$registry->expects($this->never())->method('cleanupHistory');
 		$state = $this->createStub(IStateStore::class);
-		$state->method('get')->willReturnCallback(static fn(string $key, mixed $default = null): mixed =>
+		$state->method('get')->willReturnCallback(
+			static fn(string $key, mixed $default = null): mixed =>
 			$key === 'datahawk.job.materializationrefresh.cleanup.lastrun' ? time() - 30 : $default
 		);
-		self::assertSame('Skip (no materializations due)', $this->maintenanceJob($registry, $state, [
-			'datahawkmaterializationrefreshjob.cleanup.interval_seconds' => 3600
-		])->go());
+		self::assertSame(
+			'Skip (no materializations due)',
+			$this->maintenanceJob(
+				$registry,
+				$state,
+				[
+					'datahawkmaterializationrefreshjob.cleanup.interval_seconds' => 3600
+				]
+			)->go()
+		);
 	}
 
 	public function testInvalidCleanupIntervalUsesDefaultInsteadOfRunningAgain(): void {
 		$registry = $this->createMock(DatabaseMaterializationRegistry::class);
 		$registry->expects($this->never())->method('cleanupHistory');
 		$state = $this->createStub(IStateStore::class);
-		$state->method('get')->willReturnCallback(static fn(string $key, mixed $default = null): mixed =>
+		$state->method('get')->willReturnCallback(
+			static fn(string $key, mixed $default = null): mixed =>
 			$key === 'datahawk.job.materializationrefresh.cleanup.lastrun' ? time() - 30 : $default
 		);
-		self::assertSame('Skip (no materializations due)', $this->maintenanceJob($registry, $state, [
-			'datahawkmaterializationrefreshjob.cleanup.interval_seconds' => -1
-		])->go());
+		self::assertSame(
+			'Skip (no materializations due)',
+			$this->maintenanceJob(
+				$registry,
+				$state,
+				[
+					'datahawkmaterializationrefreshjob.cleanup.interval_seconds' => -1
+				]
+			)->go()
+		);
 	}
 
 	public function testCleanupFailureIsReportedWithoutPersistingCompletion(): void {
@@ -228,33 +342,56 @@ final class MaterializationRefreshJobTest extends TestCase {
 		$registry = $this->createMock(DatabaseMaterializationRegistry::class);
 		$registry->expects($this->once())->method('cleanupHistory')->with(100)->willReturn([]);
 		$state = $this->createStub(IStateStore::class);
-		self::assertStringContainsString('history cleanup done', $this->maintenanceJob($registry, $state, [
-			'datahawkmaterializationrefreshjob.cleanup.keep_runs_per_manifest' => -8
-		])->go());
+		self::assertStringContainsString(
+			'history cleanup done',
+			$this->maintenanceJob(
+				$registry,
+				$state,
+				[
+					'datahawkmaterializationrefreshjob.cleanup.keep_runs_per_manifest' => -8
+				]
+			)->go()
+		);
 	}
 
 	public function testStateRetentionSettingOverridesJobConfiguration(): void {
 		$registry = $this->createMock(DatabaseMaterializationRegistry::class);
 		$registry->expects($this->once())->method('cleanupHistory')->with(7)->willReturn([]);
 		$state = $this->createStub(IStateStore::class);
-		$state->method('get')->willReturnCallback(static fn(string $key, mixed $default = null): mixed =>
+		$state->method('get')->willReturnCallback(
+			static fn(string $key, mixed $default = null): mixed =>
 			$key === 'datahawk.job.materializationrefresh.cleanup.keep_runs_per_manifest' ? 7 : $default
 		);
-		self::assertStringContainsString('history cleanup done', $this->maintenanceJob($registry, $state, [
-			'datahawkmaterializationrefreshjob.cleanup.keep_runs_per_manifest' => 3
-		])->go());
+		self::assertStringContainsString(
+			'history cleanup done',
+			$this->maintenanceJob(
+				$registry,
+				$state,
+				[
+					'datahawkmaterializationrefreshjob.cleanup.keep_runs_per_manifest' => 3
+				]
+			)->go()
+		);
 	}
 
 	public function testStateCanDisableMaintenanceDespiteEnabledConfiguration(): void {
 		$registry = $this->createMock(DatabaseMaterializationRegistry::class);
 		$registry->expects($this->never())->method('cleanupHistory');
 		$state = $this->createStub(IStateStore::class);
-		$state->method('get')->willReturnCallback(static fn(string $key, mixed $default = null): mixed =>
+		$state->method('get')->willReturnCallback(
+			static fn(string $key, mixed $default = null): mixed =>
 			$key === 'datahawk.job.materializationrefresh.cleanup.enabled' ? 'no' : $default
 		);
-		self::assertSame('Skip (no materializations due)', $this->maintenanceJob($registry, $state, [
-			'datahawkmaterializationrefreshjob.cleanup.enabled' => 1
-		])->go());
+		self::assertSame(
+			'Skip (no materializations due)',
+			$this->maintenanceJob(
+				$registry,
+				$state,
+				[
+					'datahawkmaterializationrefreshjob.cleanup.enabled' => 1
+				]
+			)->go()
+		);
 	}
 
 	public function testUnknownManifestDuringExecutionIsRecordedAsFailure(): void {
@@ -265,12 +402,14 @@ final class MaterializationRefreshJobTest extends TestCase {
 		$service->expects($this->never())->method('refresh');
 		$state = $this->createMock(IStateStore::class);
 		$state->expects($this->once())->method('flush');
-		$output = $this->job([
-			IMaterializationManifestProvider::class => $provider,
-			IMaterializationRegistry::class => $this->createStub(IMaterializationRegistry::class),
-			IMaterializationService::class => $service,
-			IStateStore::class => $state
-		])->go();
+		$output = $this->job(
+			[
+				IMaterializationManifestProvider::class => $provider,
+				IMaterializationRegistry::class => $this->createStub(IMaterializationRegistry::class),
+				IMaterializationService::class => $service,
+				IStateStore::class => $state
+			]
+		)->go();
 		self::assertStringContainsString('finished with failures', $output);
 		self::assertStringContainsString('Unknown materialization manifest: reports:orders', $output);
 	}
@@ -281,25 +420,56 @@ final class MaterializationRefreshJobTest extends TestCase {
 			['datahawkmaterializationrefreshjob.manifest' => 'orders']
 		] as $settings) {
 			$service = $this->createMock(IMaterializationService::class);
-			$service->expects($this->once())->method('refresh')->with('reports:orders')->willReturn(new MaterializationRunResult('reports:orders', true));
-			self::assertStringContainsString('1/1 succeeded', $this->wiredJob([$this->manifest('orders'), $this->manifest('other')], $service, $settings)->go());
+			$service->expects($this->once())->method('refresh')->with('reports:orders')->willReturn(
+				new MaterializationRunResult(
+					'reports:orders',
+					true
+				)
+			);
+			self::assertStringContainsString(
+				'1/1 succeeded',
+				$this->wiredJob(
+					[
+						$this->manifest('orders'),
+						$this->manifest('other')
+					],
+					$service,
+					$settings
+				)->go()
+			);
 		}
 	}
 
 	public function testInvalidForceValueDoesNotRefreshManualManifest(): void {
 		$service = $this->createMock(IMaterializationService::class);
 		$service->expects($this->never())->method('refresh');
-		self::assertSame('Skip (no materializations due)', $this->wiredJob([
-			$this->manifest('manual', ['policy' => 'manual'])
-		], $service, ['datahawkmaterializationrefreshjob.force' => 'maybe'])->go());
+		self::assertSame(
+			'Skip (no materializations due)',
+			$this->wiredJob(
+				[
+					$this->manifest('manual', ['policy' => 'manual'])
+				],
+				$service,
+				['datahawkmaterializationrefreshjob.force' => 'maybe']
+			)->go()
+		);
 	}
 
 	public function testBooleanForceRefreshesManualManifest(): void {
 		$service = $this->createMock(IMaterializationService::class);
-		$service->expects($this->once())->method('refresh')->willReturn(new MaterializationRunResult('reports:manual', true));
-		$output = $this->wiredJob([$this->manifest('manual', ['policy' => 'manual'])], $service, [
-			'datahawkmaterializationrefreshjob.force' => true
-		])->go();
+		$service->expects($this->once())->method('refresh')->willReturn(
+			new MaterializationRunResult(
+				'reports:manual',
+				true
+			)
+		);
+		$output = $this->wiredJob(
+			[$this->manifest('manual', ['policy' => 'manual'])],
+			$service,
+			[
+				'datahawkmaterializationrefreshjob.force' => true
+			]
+		)->go();
 		self::assertStringContainsString('force: 1', $output);
 	}
 
@@ -309,9 +479,21 @@ final class MaterializationRefreshJobTest extends TestCase {
 		$registry = $this->createStub(IMaterializationRegistry::class);
 		foreach([
 			[IMaterializationManifestProvider::class => 'not a provider'],
-			[IMaterializationManifestProvider::class => $provider, IMaterializationService::class => 'not a service'],
-			[IMaterializationManifestProvider::class => $provider, IMaterializationService::class => $service, IMaterializationRegistry::class => 'not a registry'],
-			[IMaterializationManifestProvider::class => $provider, IMaterializationService::class => $service, IMaterializationRegistry::class => $registry, IStateStore::class => 'not a state store']
+			[
+				IMaterializationManifestProvider::class => $provider,
+				IMaterializationService::class => 'not a service'
+			],
+			[
+				IMaterializationManifestProvider::class => $provider,
+				IMaterializationService::class => $service,
+				IMaterializationRegistry::class => 'not a registry'
+			],
+			[
+				IMaterializationManifestProvider::class => $provider,
+				IMaterializationService::class => $service,
+				IMaterializationRegistry::class => $registry,
+				IStateStore::class => 'not a state store'
+			]
 		] as $services) {
 			$container = $this->createStub(IContainer::class);
 			$container->method('has')->willReturn(true);
@@ -324,10 +506,12 @@ final class MaterializationRefreshJobTest extends TestCase {
 
 	public function testConfigurationIsLoadedOnceForRepeatedPriorityAndActivationChecks(): void {
 		$config = $this->createMock(IConfiguration::class);
-		$config->expects($this->once())->method('get')->with('job')->willReturn([
-			'datahawkmaterializationrefreshjob.active' => true,
-			'datahawkmaterializationrefreshjob.priority' => '8'
-		]);
+		$config->expects($this->once())->method('get')->with('job')->willReturn(
+			[
+				'datahawkmaterializationrefreshjob.active' => true,
+				'datahawkmaterializationrefreshjob.priority' => '8'
+			]
+		);
 		$job = new MaterializationRefreshJob($this->createStub(IContainer::class), $config);
 		self::assertTrue($job->isActive());
 		self::assertSame(8, $job->getPriority());
@@ -336,52 +520,84 @@ final class MaterializationRefreshJobTest extends TestCase {
 
 	public function testMaintenanceSummaryIsAppendedToSuccessfulRefresh(): void {
 		$registry = $this->createStub(DatabaseMaterializationRegistry::class);
-		$registry->method('cleanupHistory')->willReturn(['registry' => ['deleted' => 1], 'runs' => ['deleted' => 0]]);
+		$registry->method('cleanupHistory')->willReturn(
+			[
+				'registry' => ['deleted' => 1],
+				'runs' => ['deleted' => 0]
+			]
+		);
 		$service = $this->createStub(IMaterializationService::class);
 		$service->method('refresh')->willReturn(new MaterializationRunResult('reports:orders', true));
 		$state = $this->createStub(IStateStore::class);
-		$output = $this->job([
-			IMaterializationManifestProvider::class => $this->provider([$this->manifest('orders')]),
-			IMaterializationService::class => $service,
-			IMaterializationRegistry::class => $registry,
-			IStateStore::class => $state
-		])->go();
+		$output = $this->job(
+			[
+				IMaterializationManifestProvider::class => $this->provider([$this->manifest('orders')]),
+				IMaterializationService::class => $service,
+				IMaterializationRegistry::class => $registry,
+				IStateStore::class => $state
+			]
+		)->go();
 		self::assertStringContainsString('1/1 succeeded', $output);
 		self::assertStringContainsString('history cleanup done', $output);
 	}
 
-	private function maintenanceJob(DatabaseMaterializationRegistry $registry, IStateStore $state, array $settings = []): MaterializationRefreshJob {
-		return $this->job([
-			IMaterializationManifestProvider::class => $this->provider([]),
-			IMaterializationService::class => $this->createStub(IMaterializationService::class),
-			IMaterializationRegistry::class => $registry,
-			IStateStore::class => $state
-		], $settings);
+	private function maintenanceJob(
+		DatabaseMaterializationRegistry $registry,
+		IStateStore $state,
+		array $settings = []
+	): MaterializationRefreshJob {
+		return $this->job(
+			[
+				IMaterializationManifestProvider::class => $this->provider([]),
+				IMaterializationService::class => $this->createStub(IMaterializationService::class),
+				IMaterializationRegistry::class => $registry,
+				IStateStore::class => $state
+			],
+			$settings
+		);
 	}
 
 	private function manifest(string $id, array $schedule = ['policy' => 'always']): MaterializationManifest {
-		return new MaterializationManifest($id, targetSchema: 'reports', logicalTable: $id, schedule: $schedule);
+		return new MaterializationManifest(
+			$id,
+			targetSchema: 'reports',
+			logicalTable: $id,
+			schedule: $schedule
+		);
 	}
 
 	private function provider(array $manifests): IMaterializationManifestProvider {
 		$provider = $this->createStub(IMaterializationManifestProvider::class);
 		$provider->method('getManifests')->willReturn($manifests);
-		$provider->method('getManifest')->willReturnCallback(static function(string $id) use($manifests): ?MaterializationManifest {
-			foreach($manifests as $manifest) if($id === $manifest->id || str_ends_with($id, ':' . $manifest->id)) return $manifest;
+		$provider->method('getManifest')->willReturnCallback(
+			static function(string $id) use($manifests): ?MaterializationManifest {
+			foreach($manifests as $manifest) if($id === $manifest->id || str_ends_with(
+				$id,
+				':' . $manifest->id
+			)) return $manifest;
 			return null;
-		});
+		}
+		);
 		return $provider;
 	}
 
-	private function wiredJob(array $manifests, ?IMaterializationService $service = null, array $settings = [], ?IStateStore $state = null): MaterializationRefreshJob {
+	private function wiredJob(
+		array $manifests,
+		?IMaterializationService $service = null,
+		array $settings = [],
+		?IStateStore $state = null
+	): MaterializationRefreshJob {
 		$state ??= $this->createStub(IStateStore::class);
 		$service ??= $this->createStub(IMaterializationService::class);
-		return $this->job([
-			IMaterializationManifestProvider::class => $this->provider($manifests),
-			IMaterializationRegistry::class => $this->createStub(IMaterializationRegistry::class),
-			IMaterializationService::class => $service,
-			IStateStore::class => $state
-		], $settings);
+		return $this->job(
+			[
+				IMaterializationManifestProvider::class => $this->provider($manifests),
+				IMaterializationRegistry::class => $this->createStub(IMaterializationRegistry::class),
+				IMaterializationService::class => $service,
+				IStateStore::class => $state
+			],
+			$settings
+		);
 	}
 
 	private function job(array $services, array $settings = []): MaterializationRefreshJob {

@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -42,7 +43,10 @@ final class DatabaseMaterializationRegistryEdgeCasesTest extends TestCase {
 	public function testGenerationRowMissingMetadataUsesDefaultStatusAndNullCounts(): void {
 		$database = new DataHawkDatabaseFixture();
 		$database->singleRow = ['schema_name' => 'reports', 'logical_table' => 'orders', 'meta_json' => '17'];
-		$generation = (new DatabaseMaterializationRegistry($database))->getCurrentGeneration('reports', 'orders');
+		$generation = (new DatabaseMaterializationRegistry($database))->getCurrentGeneration(
+			'reports',
+			'orders'
+		);
 		self::assertSame('published', $generation->status);
 		self::assertSame([], $generation->meta);
 		self::assertNull($generation->rowCount);
@@ -51,7 +55,15 @@ final class DatabaseMaterializationRegistryEdgeCasesTest extends TestCase {
 
 	public function testPublishingGenerationWithoutStatusUsesPublishedDefault(): void {
 		$database = new DataHawkDatabaseFixture();
-		$generation = new MaterializationGeneration('reports', 'orders', 'base3_mat_reports_orders_1', '1', rowCount: null, status: '', publishedAt: 12);
+		$generation = new MaterializationGeneration(
+			'reports',
+			'orders',
+			'base3_mat_reports_orders_1',
+			'1',
+			rowCount: null,
+			status: '',
+			publishedAt: 12
+		);
 		(new DatabaseMaterializationRegistry($database))->publishGeneration($generation);
 		self::assertStringContainsString("'published', 1, 12", $database->nonQueries[3]);
 		self::assertStringContainsString('NULL', $database->nonQueries[3]);
@@ -59,14 +71,26 @@ final class DatabaseMaterializationRegistryEdgeCasesTest extends TestCase {
 
 	public function testInvalidUtf8MetadataDoesNotInjectUnserializableContent(): void {
 		$database = new DataHawkDatabaseFixture();
-		$generation = new MaterializationGeneration('reports', 'orders', 'base3_mat_reports_orders_1', '1', meta: ['invalid' => "\xB1"]);
+		$generation = new MaterializationGeneration(
+			'reports',
+			'orders',
+			'base3_mat_reports_orders_1',
+			'1',
+			meta: ['invalid' => "\xB1"]
+		);
 		(new DatabaseMaterializationRegistry($database))->publishGeneration($generation);
 		self::assertStringContainsString("'{}'", $database->nonQueries[3]);
 	}
 
 	public function testSuccessfulRunStoresRowCountAndEscapesErrorMessage(): void {
 		$database = new DataHawkDatabaseFixture();
-		(new DatabaseMaterializationRegistry($database))->finishRun(21, true, "it's complete", 17, ['source' => 'test']);
+		(new DatabaseMaterializationRegistry($database))->finishRun(
+			21,
+			true,
+			"it's complete",
+			17,
+			['source' => 'test']
+		);
 		self::assertStringContainsString("status = 'success'", $database->nonQueries[2]);
 		self::assertStringContainsString("message = 'it\\'s complete'", $database->nonQueries[2]);
 		self::assertStringContainsString('row_count = 17', $database->nonQueries[2]);
@@ -77,7 +101,15 @@ final class DatabaseMaterializationRegistryEdgeCasesTest extends TestCase {
 		$database = new DataHawkDatabaseFixture();
 		$database->insertIdValue = '87';
 		$manifest = new MaterializationManifest('orders', targetSchema: 'reports', logicalTable: 'orders');
-		self::assertSame(87, (new DatabaseMaterializationRegistry($database))->startRun($manifest, 'base3_mat_orders_1', '1', 'full'));
+		self::assertSame(
+			87,
+			(new DatabaseMaterializationRegistry($database))->startRun(
+				$manifest,
+				'base3_mat_orders_1',
+				'1',
+				'full'
+			)
+		);
 		self::assertSame([], $database->queries);
 	}
 
@@ -85,7 +117,15 @@ final class DatabaseMaterializationRegistryEdgeCasesTest extends TestCase {
 		$database = new DataHawkDatabaseFixture();
 		$database->insertIdValue = 'invalid';
 		$manifest = new MaterializationManifest('orders', targetSchema: 'reports', logicalTable: 'orders');
-		self::assertSame(0, (new DatabaseMaterializationRegistry($database))->startRun($manifest, 'base3_mat_orders_1', '1', 'full'));
+		self::assertSame(
+			0,
+			(new DatabaseMaterializationRegistry($database))->startRun(
+				$manifest,
+				'base3_mat_orders_1',
+				'1',
+				'full'
+			)
+		);
 		self::assertStringContainsString('ORDER BY id DESC LIMIT 1', $database->queries[0]);
 	}
 
@@ -103,15 +143,26 @@ final class DatabaseMaterializationRegistryEdgeCasesTest extends TestCase {
 		$report = (new DatabaseMaterializationRegistry($database))->cleanupHistory();
 		self::assertSame(1, $report['registry']['deleted']);
 		self::assertStringContainsString('WHERE id IN (2)', $database->nonQueries[2]);
-		self::assertStringNotContainsString('1', substr($database->nonQueries[2], strrpos($database->nonQueries[2], 'WHERE id IN')));
+		self::assertStringNotContainsString(
+			'1',
+			substr(
+				$database->nonQueries[2],
+				strrpos(
+					$database->nonQueries[2],
+					'WHERE id IN'
+				)
+			)
+		);
 	}
 
 	public function testCleanupDoesNotDeleteExistingSafePhysicalTables(): void {
 		$database = new DataHawkDatabaseFixture();
 		$database->onMultiQuery = static function(string $sql): array {
 			if(str_starts_with($sql, 'SHOW TABLES')) return [
-				['table' => 'base3_mat_existing'], ['table' => 'base3_mat_existing'],
-				['table' => 'unrelated_table'], ['table' => 'base3_mat_unsafe.dot']
+				['table' => 'base3_mat_existing'],
+				['table' => 'base3_mat_existing'],
+				['table' => 'unrelated_table'],
+				['table' => 'base3_mat_unsafe.dot']
 			];
 			if(str_contains($sql, 'FROM `base3_mat_registry`')) return [
 				['id' => 3, 'physical_table' => 'base3_mat_existing', 'is_current' => 0],
@@ -131,7 +182,12 @@ final class DatabaseMaterializationRegistryEdgeCasesTest extends TestCase {
 			if(str_starts_with($sql, 'SHOW TABLES')) return [];
 			if(str_contains($sql, 'FROM `base3_mat_registry`')) return [];
 			return [
-				['id' => 10, 'schema_name' => 'alpha', 'manifest_id' => 'orders', 'status' => 'success'],
+				[
+					'id' => 10,
+					'schema_name' => 'alpha',
+					'manifest_id' => 'orders',
+					'status' => 'success'
+				],
 				['id' => 11, 'schema_name' => 'alpha', 'manifest_id' => 'orders', 'status' => 'failed'],
 				['id' => 12, 'schema_name' => 'beta', 'manifest_id' => 'orders', 'status' => 'success'],
 				['id' => 13, 'schema_name' => 'beta', 'manifest_id' => 'orders', 'status' => 'running']
@@ -164,13 +220,31 @@ final class DatabaseMaterializationRegistryEdgeCasesTest extends TestCase {
 		$database->onMultiQuery = static function(string $sql): array {
 			if(str_starts_with($sql, 'SHOW TABLES')) return [];
 			if(str_contains($sql, 'FROM `base3_mat_registry`')) {
-				return array_map(static fn(int $id): array => ['id' => $id, 'physical_table' => 'base3_mat_missing_' . $id, 'is_current' => 0], range(1, 251));
+				return array_map(
+					static fn(int $id): array => [
+						'id' => $id,
+						'physical_table' => 'base3_mat_missing_' . $id,
+						'is_current' => 0
+					],
+					range(
+						1,
+						251
+					)
+				);
 			}
 			return [];
 		};
 		$report = (new DatabaseMaterializationRegistry($database))->cleanupHistory();
 		self::assertSame(251, $report['registry']['deleted']);
-		$deleteQueries = array_values(array_filter($database->nonQueries, static fn(string $sql): bool => str_starts_with($sql, 'DELETE FROM `base3_mat_registry`')));
+		$deleteQueries = array_values(
+			array_filter(
+				$database->nonQueries,
+				static fn(string $sql): bool => str_starts_with(
+					$sql,
+					'DELETE FROM `base3_mat_registry`'
+				)
+			)
+		);
 		self::assertCount(2, $deleteQueries);
 		self::assertStringContainsString('WHERE id IN (1,2,3,', $deleteQueries[0]);
 		self::assertStringContainsString('WHERE id IN (251)', $deleteQueries[1]);

@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -35,8 +35,8 @@ interface IReportQueryValidator {
 	 *
 	 * @param array $query The query structure to validate
 	 *
+	 * @return void Returns normally when validation succeeds.
 	 * @throws \Base3\ResourceFoundation\Exception\QueryValidationException If validation fails
 	 */
 	public function validate(array $query): void;
 }
-

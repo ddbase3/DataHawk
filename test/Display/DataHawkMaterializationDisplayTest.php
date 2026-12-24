@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -48,11 +49,15 @@ final class DataHawkMaterializationDisplayTest extends TestCase {
 		foreach($this->displays() as [$class, $suffix]) {
 			$authorization = $this->createMock(IAuthorizationService::class);
 			$authorization->method('getDefaultAuthority')->willReturn('host');
-			$authorization->expects($this->once())->method('decide')->with($this->callback(static function(AuthorizationRequest $request) use($suffix): bool {
+			$authorization->expects($this->once())->method('decide')->with(
+				$this->callback(
+					static function(AuthorizationRequest $request) use($suffix): bool {
 				return $request->authority === 'host' &&
 					$request->permission->scope === 'feature' &&
 					$request->permission->permission === 'datahawkmaterialization' . $suffix . 'settingstab';
-			}))->willReturn(AuthorizationDecision::deny());
+			}
+				)
+			)->willReturn(AuthorizationDecision::deny());
 			$display = $this->display($class, $authorization);
 			self::assertSame('', $display->getOutput('json'));
 		}
@@ -65,12 +70,20 @@ final class DataHawkMaterializationDisplayTest extends TestCase {
 			$view = $this->createStub(IMvcView::class);
 			$view->method('getBricks')->willReturn([]);
 			$view->method('loadTemplate')->willReturn('<html>rendered</html>');
-			$view->method('assign')->willReturnCallback(static function(string $key, mixed $value) use (&$assigned): void {
+			$view->method('assign')->willReturnCallback(
+				static function(
+					string $key,
+					mixed $value
+				) use (&$assigned): void {
 				$assigned[$key] = $value;
-			});
+			}
+			);
 			$display = $this->display($class, null, $view);
 			self::assertSame('<html>rendered</html>', $display->getOutput('HTML'));
-			self::assertSame($suffix === 'overview' ? 'overview' : ($suffix === 'manifest' ? 'manifests' : ($suffix === 'run' ? 'runs' : ($suffix === 'table' ? 'tables' : 'registry'))), $assigned['viewName']);
+			self::assertSame(
+				$suffix === 'overview' ? 'overview' : ($suffix === 'manifest' ? 'manifests' : ($suffix === 'run' ? 'runs' : ($suffix === 'table' ? 'tables' : 'registry'))),
+				$assigned['viewName']
+			);
 			self::assertSame('/datahawk/json', $assigned['service']);
 		}
 	}
@@ -91,8 +104,25 @@ final class DataHawkMaterializationDisplayTest extends TestCase {
 
 	public function testEmptyGridUsesRequestedPaginationBoundaries(): void {
 		$request = $this->createStub(IRequest::class);
-		$request->method('getJsonBody')->willReturn(['mode' => 'grid', 'gridView' => 'runs', 'page' => 0, 'pageSize' => 999]);
-		$response = json_decode($this->display(DataHawkMaterializationRunDisplay::class, null, null, $request)->getOutput('json'), true, 512, JSON_THROW_ON_ERROR);
+		$request->method('getJsonBody')->willReturn(
+			[
+				'mode' => 'grid',
+				'gridView' => 'runs',
+				'page' => 0,
+				'pageSize' => 999
+			]
+		);
+		$response = json_decode(
+			$this->display(
+				DataHawkMaterializationRunDisplay::class,
+				null,
+				null,
+				$request
+			)->getOutput('json'),
+			true,
+			512,
+			JSON_THROW_ON_ERROR
+		);
 		self::assertTrue($response['ok']);
 		self::assertSame('grid', $response['mode']);
 		self::assertSame(1, $response['page']);
@@ -103,15 +133,32 @@ final class DataHawkMaterializationDisplayTest extends TestCase {
 
 	private function displays(): array {
 		return [
-			[DataHawkMaterializationOverviewDisplay::class, 'overview', 'Shows the DataHawk materialization overview.'],
-			[DataHawkMaterializationManifestDisplay::class, 'manifest', 'Shows DataHawk materialization manifests.'],
-			[DataHawkMaterializationRegistryDisplay::class, 'registry', 'Shows the DataHawk materialization registry.'],
+			[
+				DataHawkMaterializationOverviewDisplay::class,
+				'overview',
+				'Shows the DataHawk materialization overview.'
+			],
+			[
+				DataHawkMaterializationManifestDisplay::class,
+				'manifest',
+				'Shows DataHawk materialization manifests.'
+			],
+			[
+				DataHawkMaterializationRegistryDisplay::class,
+				'registry',
+				'Shows the DataHawk materialization registry.'
+			],
 			[DataHawkMaterializationRunDisplay::class, 'run', 'Shows DataHawk materialization runs.'],
 			[DataHawkMaterializationTableDisplay::class, 'table', 'Shows DataHawk materialization tables.']
 		];
 	}
 
-	private function display(string $class, ?IAuthorizationService $authorization = null, ?IMvcView $view = null, ?IRequest $request = null): object {
+	private function display(
+		string $class,
+		?IAuthorizationService $authorization = null,
+		?IMvcView $view = null,
+		?IRequest $request = null
+	): object {
 		if($authorization === null) {
 			$authorization = $this->createStub(IAuthorizationService::class);
 			$authorization->method('getDefaultAuthority')->willReturn('host');
@@ -130,8 +177,14 @@ final class DataHawkMaterializationDisplayTest extends TestCase {
 		$scopes->method('getScopes')->willReturn([]);
 
 		return new $class(
-			$this->createStub(IContainer::class), $request, $view, $assets, $links,
-			$this->createStub(IDatabase::class), $scopes, $authorization
+			$this->createStub(IContainer::class),
+			$request,
+			$view,
+			$assets,
+			$links,
+			$this->createStub(IDatabase::class),
+			$scopes,
+			$authorization
 		);
 	}
 }

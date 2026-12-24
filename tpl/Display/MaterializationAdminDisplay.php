@@ -1,4 +1,21 @@
 <?php
+
+/***********************************************************************
+ * This file is part of DataHawk for BASE3 Framework.
+ *
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
+ *
+ * Developed by Daniel Dahme
+ * Licensed under GPL-3.0-or-later
+ * https://www.gnu.org/licenses/gpl-3.0.en.html
+ *
+ * https://base3.de/v/datahawk
+ * https://github.com/ddbase3/DataHawk
+ **********************************************************************/
+
 $title = (string)$this->_['title'];
 $viewName = (string)$this->_['viewName'];
 $serviceUrl = (string)$this->_['service'];
@@ -153,15 +170,45 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 <div class="datahawk-materialization-shell">
 	<h1><?php echo htmlspecialchars($title, ENT_QUOTES); ?></h1>
 	<p>
-		<?php echo htmlspecialchars($t('intro', 'DataHawk materialization status based on configured manifests, the registry, recent runs and generated physical tables.'), ENT_QUOTES); ?>
+		<?php echo htmlspecialchars(
+			$t(
+				'intro',
+				'DataHawk materialization status based on configured manifests, the registry, recent runs and generated physical tables.'
+			),
+			ENT_QUOTES
+		); ?>
 	</p>
 
 	<div id="datahawk-materialization-cards" class="datahawk-materialization-cards"></div>
 	<div class="mg-inline-buttons" id="datahawk-materialization-toolbar">
-		<select id="datahawk-materialization-scope" class="mg-select" aria-label="<?php echo htmlspecialchars($t('reporting_scope', 'Reporting'), ENT_QUOTES); ?>"></select>
-		<button type="button" class="mg-button" id="datahawk-materialization-reload"><?php echo htmlspecialchars($t('reload', 'Reload'), ENT_QUOTES); ?></button>
-		<button type="button" class="mg-button datahawk-materialization-button-primary" id="datahawk-materialization-refresh-due"><?php echo htmlspecialchars($t('refresh_due', 'Refresh due'), ENT_QUOTES); ?></button>
-		<button type="button" class="mg-button" id="datahawk-materialization-refresh-all"><?php echo htmlspecialchars($t('refresh_all', 'Refresh all'), ENT_QUOTES); ?></button>
+		<select id="datahawk-materialization-scope" class="mg-select" aria-label="<?php echo htmlspecialchars(
+			$t(
+				'reporting_scope',
+				'Reporting'
+			),
+			ENT_QUOTES
+		); ?>"></select>
+		<button type="button" class="mg-button" id="datahawk-materialization-reload"><?php echo htmlspecialchars(
+			$t(
+				'reload',
+				'Reload'
+			),
+			ENT_QUOTES
+		); ?></button>
+		<button type="button" class="mg-button datahawk-materialization-button-primary" id="datahawk-materialization-refresh-due"><?php echo htmlspecialchars(
+			$t(
+				'refresh_due',
+				'Refresh due'
+			),
+			ENT_QUOTES
+		); ?></button>
+		<button type="button" class="mg-button" id="datahawk-materialization-refresh-all"><?php echo htmlspecialchars(
+			$t(
+				'refresh_all',
+				'Refresh all'
+			),
+			ENT_QUOTES
+		); ?></button>
 	</div>
 
 	<div id="datahawk-materialization-content" class="datahawk-materialization-grid"></div>
@@ -170,11 +217,26 @@ $t = static function(string $key, string $fallback) use ($translations): string 
 
 <script>
 	(function() {
-		const ENDPOINT_URL = <?php echo json_encode($serviceUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
-		const VIEW_NAME = <?php echo json_encode($viewName, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
-		const MODULAR_GRID_URL = <?php echo json_encode($modularGridJsUrl, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
-		const TRANSLATIONS = <?php echo json_encode($translations, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
-		const MODULAR_GRID_STRINGS = <?php echo json_encode($modularGridStrings, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+		const ENDPOINT_URL = <?php echo json_encode(
+			$serviceUrl,
+			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+		); ?>;
+		const VIEW_NAME = <?php echo json_encode(
+			$viewName,
+			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+		); ?>;
+		const MODULAR_GRID_URL = <?php echo json_encode(
+			$modularGridJsUrl,
+			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+		); ?>;
+		const TRANSLATIONS = <?php echo json_encode(
+			$translations,
+			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+		); ?>;
+		const MODULAR_GRID_STRINGS = <?php echo json_encode(
+			$modularGridStrings,
+			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+		); ?>;
 
 		function tr(key, fallback) {
 			const value = String(TRANSLATIONS[key] || '').trim();

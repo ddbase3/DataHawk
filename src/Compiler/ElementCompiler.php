@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -39,13 +39,25 @@ class ElementCompiler {
 				$compiled = array_map(fn($e) => $this->compileElement($e), $element);
 
 				// Detect if structured element present (fld, fn, op, etc.)
-				$hasStructured = array_reduce($element, fn($carry, $e) => $carry || (is_array($e) && isset($e['type'])), false);
+				$hasStructured = array_reduce(
+					$element,
+					fn(
+						$carry,
+						$e
+					) => $carry || (is_array($e) && isset($e['type'])),
+					false
+				);
 
 				return $hasStructured
 					? '(' . implode(', ', $compiled) . ')'
 					: implode(', ', $compiled);
 			}
-			throw new QueryValidationException("Invalid array element structure: " . print_r($element, true));
+			throw new QueryValidationException(
+				"Invalid array element structure: " . print_r(
+					$element,
+					true
+				)
+			);
 		}
 
 		if (!is_array($element) || !isset($element['type'])) {
@@ -154,7 +166,8 @@ class ElementCompiler {
 		}
 
 		if (!empty($over['order_by'])) {
-			$orderFields = array_map(function ($e) {
+			$orderFields = array_map(
+				function ($e) {
 				if (!is_array($e) || !isset($e['expression'])) {
 					throw new QueryValidationException("Each ORDER BY entry must have an 'expression'.");
 				}
@@ -164,7 +177,9 @@ class ElementCompiler {
 					throw new QueryValidationException("ORDER BY direction must be ASC or DESC.");
 				}
 				return $expr . ' ' . $direction;
-			}, $over['order_by']);
+			},
+				$over['order_by']
+			);
 			$parts[] = 'ORDER BY ' . implode(', ', $orderFields);
 		}
 
@@ -192,7 +207,13 @@ class ElementCompiler {
 				$opName . ' ' . $this->compileElement($params[0]),
 
 			default =>
-				'(' . implode(' ' . $op['operator'] . ' ', array_map(fn($p) => $this->compileElement($p), $params)) . ')'
+				'(' . implode(
+					' ' . $op['operator'] . ' ',
+					array_map(
+						fn($p) => $this->compileElement($p),
+						$params
+					)
+				) . ')'
 		};
 	}
 

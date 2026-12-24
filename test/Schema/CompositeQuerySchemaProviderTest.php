@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -59,7 +60,13 @@ final class CompositeQuerySchemaProviderTest extends TestCase {
 	}
 
 	public function testUnqualifiedLookupRejectsAmbiguousNondefaultTable(): void {
-		$provider = $this->provider(['default' => [], 'a' => [new TableMetadata('shared')], 'b' => [new TableMetadata('shared')]]);
+		$provider = $this->provider(
+			[
+				'default' => [],
+				'a' => [new TableMetadata('shared')],
+				'b' => [new TableMetadata('shared')]
+			]
+		);
 		$this->expectException(\RuntimeException::class);
 		$this->expectExceptionMessage('Query table identifier is ambiguous');
 		$provider->getTable('shared');
@@ -109,12 +116,14 @@ final class CompositeQuerySchemaProviderTest extends TestCase {
 		foreach($tablesByScope as $scope => $tables) {
 			$schema = $this->createStub(IQuerySchemaProvider::class);
 			$schema->method('getSchema')->willReturn($tables);
-			$schema->method('getTable')->willReturnCallback(static function(string $name) use($tables): ?TableMetadata {
+			$schema->method('getTable')->willReturnCallback(
+				static function(string $name) use($tables): ?TableMetadata {
 				foreach($tables as $table) {
 					if($table->name === $name) return $table;
 				}
 				return null;
-			});
+			}
+			);
 			$providers[$scope] = $schema;
 		}
 

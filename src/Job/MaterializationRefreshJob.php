@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -93,7 +93,10 @@ final class MaterializationRefreshJob implements IJob {
 		$maintenanceMessage = $this->runMaintenanceIfDue($registry, $stateStore);
 
 		try {
-			$manifestIds = $planner->getManifestIdsToRefresh($this->getConfiguredManifestIds($stateStore), $force);
+			$manifestIds = $planner->getManifestIdsToRefresh(
+				$this->getConfiguredManifestIds($stateStore),
+				$force
+			);
 		} catch (Throwable $e) {
 			return 'Materialization refresh failed before execution: ' . $e->getMessage();
 		}
@@ -124,7 +127,12 @@ final class MaterializationRefreshJob implements IJob {
 		$planner->flushState();
 		$this->clearForceState($stateStore);
 
-		$failed = array_values(array_filter($results, fn(MaterializationRunResult $result) => !$result->success));
+		$failed = array_values(
+			array_filter(
+				$results,
+				fn(MaterializationRunResult $result) => !$result->success
+			)
+		);
 		$successCount = count($results) - count($failed);
 		$dueText = implode(',', $manifestIds);
 		$forceText = $force ? ', force: 1' : '';
@@ -214,7 +222,11 @@ final class MaterializationRefreshJob implements IJob {
 		return $this->normalizeManifestIds($configured);
 	}
 
-	private function refreshManifest(IMaterializationService $service, string $manifestId, string $mode): MaterializationRunResult {
+	private function refreshManifest(
+		IMaterializationService $service,
+		string $manifestId,
+		string $mode
+	): MaterializationRunResult {
 		try {
 			return match ($mode) {
 				'full' => $service->buildFull($manifestId),

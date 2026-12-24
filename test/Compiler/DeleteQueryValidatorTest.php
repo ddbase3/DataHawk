@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -23,243 +24,257 @@ use Base3\ResourceFoundation\Exception\QueryValidationException;
 
 class DeleteQueryValidatorTest extends TestCase {
 
-        public function testValidDeleteQueryPasses(): void {
-                $validator = new DeleteQueryValidator();
+		public function testValidDeleteQueryPasses(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'type'  => 'delete',
-                        'table' => 'users',
-                        'where' => [
-                                'type'  => 'op',
-                                'op'    => '=',
-                                'left'  => ['type' => 'fld', 'name' => 'id'],
-                                'right' => ['type' => 'const', 'value' => 1],
-                        ],
-                        'order_by' => [
-                                [
-                                        'element'   => ['type' => 'fld', 'name' => 'id'],
-                                        'direction' => 'DESC',
-                                ],
-                        ],
-                        'limit' => 10,
-                ];
+				$query = [
+					'type'  => 'delete',
+					'table' => 'users',
+					'where' => [
+						'type'  => 'op',
+						'op'    => '=',
+						'left'  => ['type' => 'fld', 'name' => 'id'],
+						'right' => ['type' => 'const', 'value' => 1],
+					],
+					'order_by' => [
+						[
+							'element'   => [
+								'type' => 'fld',
+								'name' => 'id'
+							],
+							'direction' => 'DESC',
+						],
+					],
+					'limit' => 10,
+				];
 
-                // Erwartung: keine Exception
-                $validator->validate($query);
-                $this->expectNotToPerformAssertions();
-        }
+				// Erwartung: keine Exception
+				$validator->validate($query);
+				$this->expectNotToPerformAssertions();
+		}
 
-        public function testValidDeleteQueryWithoutOrderByAndLimitPasses(): void {
-                $validator = new DeleteQueryValidator();
+		public function testValidDeleteQueryWithoutOrderByAndLimitPasses(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'type'  => 'delete',
-                        'table' => 'log',
-                        'where' => [
-                                'type'  => 'const',
-                                'value' => 1,
-                        ],
-                ];
+				$query = [
+					'type'  => 'delete',
+					'table' => 'log',
+					'where' => [
+						'type'  => 'const',
+						'value' => 1,
+					],
+				];
 
-                // Erwartung: keine Exception
-                $validator->validate($query);
-                $this->expectNotToPerformAssertions();
-        }
+				// Erwartung: keine Exception
+				$validator->validate($query);
+				$this->expectNotToPerformAssertions();
+		}
 
-        public function testInvalidTypeThrowsException(): void {
-                $validator = new DeleteQueryValidator();
+		public function testInvalidTypeThrowsException(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'type'  => 'select',
-                        'table' => 'users',
-                        'where' => ['type' => 'const', 'value' => 1],
-                ];
+				$query = [
+					'type'  => 'select',
+					'table' => 'users',
+					'where' => ['type' => 'const', 'value' => 1],
+				];
 
-                $this->expectException(QueryValidationException::class);
-                $this->expectExceptionMessage("Unsupported query type: select");
+				$this->expectException(QueryValidationException::class);
+				$this->expectExceptionMessage("Unsupported query type: select");
 
-                $validator->validate($query);
-        }
+				$validator->validate($query);
+		}
 
-        public function testMissingTypeThrowsException(): void {
-                $validator = new DeleteQueryValidator();
+		public function testMissingTypeThrowsException(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'table' => 'users',
-                        'where' => ['type' => 'const', 'value' => 1],
-                ];
+				$query = [
+					'table' => 'users',
+					'where' => ['type' => 'const', 'value' => 1],
+				];
 
-                $this->expectException(QueryValidationException::class);
-                $this->expectExceptionMessage("Unsupported query type: [not defined]");
+				$this->expectException(QueryValidationException::class);
+				$this->expectExceptionMessage("Unsupported query type: [not defined]");
 
-                $validator->validate($query);
-        }
+				$validator->validate($query);
+		}
 
-        public function testMissingOrInvalidTableThrowsException(): void {
-                $validator = new DeleteQueryValidator();
+		public function testMissingOrInvalidTableThrowsException(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'type'  => 'delete',
-                        'table' => '',  // leer
-                        'where' => ['type' => 'const', 'value' => 1],
-                ];
+				$query = [
+					'type'  => 'delete',
+					'table' => '',
+					// leer
+						'where' => ['type' => 'const', 'value' => 1],
+				];
 
-                $this->expectException(QueryValidationException::class);
-                $this->expectExceptionMessage("DELETE query must define a valid 'table'.");
+				$this->expectException(QueryValidationException::class);
+				$this->expectExceptionMessage("DELETE query must define a valid 'table'.");
 
-                $validator->validate($query);
-        }
+				$validator->validate($query);
+		}
 
-        public function testNonStringTableThrowsException(): void {
-                $validator = new DeleteQueryValidator();
+		public function testNonStringTableThrowsException(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'type'  => 'delete',
-                        'table' => ['not', 'a', 'string'],
-                        'where' => ['type' => 'const', 'value' => 1],
-                ];
+				$query = [
+					'type'  => 'delete',
+					'table' => ['not', 'a', 'string'],
+					'where' => ['type' => 'const', 'value' => 1],
+				];
 
-                $this->expectException(QueryValidationException::class);
-                $this->expectExceptionMessage("DELETE query must define a valid 'table'.");
+				$this->expectException(QueryValidationException::class);
+				$this->expectExceptionMessage("DELETE query must define a valid 'table'.");
 
-                $validator->validate($query);
-        }
+				$validator->validate($query);
+		}
 
-        public function testMissingWhereClauseThrowsException(): void {
-                $validator = new DeleteQueryValidator();
+		public function testMissingWhereClauseThrowsException(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'type'  => 'delete',
-                        'table' => 'users',
-                        // kein where
-                ];
+				$query = [
+					'type'  => 'delete',
+					'table' => 'users',
+					// kein where
+				];
 
-                $this->expectException(QueryValidationException::class);
-                $this->expectExceptionMessage("DELETE query must contain a 'where' clause to avoid full deletions.");
+				$this->expectException(QueryValidationException::class);
+				$this->expectExceptionMessage("DELETE query must contain a 'where' clause to avoid full deletions.");
 
-                $validator->validate($query);
-        }
+				$validator->validate($query);
+		}
 
-        public function testWhereNotArrayThrowsException(): void {
-                $validator = new DeleteQueryValidator();
+		public function testWhereNotArrayThrowsException(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'type'  => 'delete',
-                        'table' => 'users',
-                        'where' => 'id = 1', // kein Array
-                ];
+				$query = [
+					'type'  => 'delete',
+					'table' => 'users',
+					'where' => 'id = 1',
+					// kein Array
+				];
 
-                $this->expectException(QueryValidationException::class);
-                $this->expectExceptionMessage("DELETE query must contain a 'where' clause to avoid full deletions.");
+				$this->expectException(QueryValidationException::class);
+				$this->expectExceptionMessage("DELETE query must contain a 'where' clause to avoid full deletions.");
 
-                $validator->validate($query);
-        }
+				$validator->validate($query);
+		}
 
-        public function testEmptyWhereArrayThrowsException(): void {
-                $validator = new DeleteQueryValidator();
+		public function testEmptyWhereArrayThrowsException(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'type'  => 'delete',
-                        'table' => 'users',
-                        'where' => [], // leer
-                ];
+				$query = [
+					'type'  => 'delete',
+					'table' => 'users',
+					'where' => [],
+					// leer
+				];
 
-                $this->expectException(QueryValidationException::class);
-                $this->expectExceptionMessage("DELETE query must contain a 'where' clause to avoid full deletions.");
+				$this->expectException(QueryValidationException::class);
+				$this->expectExceptionMessage("DELETE query must contain a 'where' clause to avoid full deletions.");
 
-                $validator->validate($query);
-        }
+				$validator->validate($query);
+		}
 
-        public function testMissingElementInOrderByThrowsException(): void {
-                $validator = new DeleteQueryValidator();
+		public function testMissingElementInOrderByThrowsException(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'type'  => 'delete',
-                        'table' => 'users',
-                        'where' => ['type' => 'const', 'value' => 1],
-                        'order_by' => [
-                                [
-                                        // 'element' fehlt
-                                        'direction' => 'ASC',
-                                ],
-                        ],
-                ];
+				$query = [
+					'type'  => 'delete',
+					'table' => 'users',
+					'where' => ['type' => 'const', 'value' => 1],
+					'order_by' => [
+						[
+							// 'element' fehlt
+										'direction' => 'ASC',
+						],
+					],
+				];
 
-                $this->expectException(QueryValidationException::class);
-                $this->expectExceptionMessage("Missing element in order_by clause.");
+				$this->expectException(QueryValidationException::class);
+				$this->expectExceptionMessage("Missing element in order_by clause.");
 
-                $validator->validate($query);
-        }
+				$validator->validate($query);
+		}
 
-        public function testInvalidOrderDirectionThrowsException(): void {
-                $validator = new DeleteQueryValidator();
+		public function testInvalidOrderDirectionThrowsException(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'type'  => 'delete',
-                        'table' => 'users',
-                        'where' => ['type' => 'const', 'value' => 1],
-                        'order_by' => [
-                                [
-                                        'element'   => ['type' => 'fld', 'name' => 'id'],
-                                        'direction' => 'UP', // ungültig
-                                ],
-                        ],
-                ];
+				$query = [
+					'type'  => 'delete',
+					'table' => 'users',
+					'where' => ['type' => 'const', 'value' => 1],
+					'order_by' => [
+						[
+							'element'   => [
+								'type' => 'fld',
+								'name' => 'id'
+							],
+							'direction' => 'UP',
+							// ungültig
+						],
+					],
+				];
 
-                $this->expectException(QueryValidationException::class);
-                $this->expectExceptionMessage("Invalid order direction: UP");
+				$this->expectException(QueryValidationException::class);
+				$this->expectExceptionMessage("Invalid order direction: UP");
 
-                $validator->validate($query);
-        }
+				$validator->validate($query);
+		}
 
-        public function testOrderDirectionDefaultAscIsAccepted(): void {
-                $validator = new DeleteQueryValidator();
+		public function testOrderDirectionDefaultAscIsAccepted(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'type'  => 'delete',
-                        'table' => 'users',
-                        'where' => ['type' => 'const', 'value' => 1],
-                        'order_by' => [
-                                [
-                                        'element' => ['type' => 'fld', 'name' => 'id'],
-                                        // direction fehlt -> default ASC -> gültig
-                                ],
-                        ],
-                ];
+				$query = [
+					'type'  => 'delete',
+					'table' => 'users',
+					'where' => ['type' => 'const', 'value' => 1],
+					'order_by' => [
+						[
+							'element' => [
+								'type' => 'fld',
+								'name' => 'id'
+							],
+							// direction fehlt -> default ASC -> gültig
+						],
+					],
+				];
 
-                // Erwartung: keine Exception
-                $validator->validate($query);
-                $this->expectNotToPerformAssertions();
-        }
+				// Erwartung: keine Exception
+				$validator->validate($query);
+				$this->expectNotToPerformAssertions();
+		}
 
-        public function testLimitMustBeIntegerIfSet(): void {
-                $validator = new DeleteQueryValidator();
+		public function testLimitMustBeIntegerIfSet(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'type'  => 'delete',
-                        'table' => 'users',
-                        'where' => ['type' => 'const', 'value' => 1],
-                        'limit' => '10', // string, nicht int
-                ];
+				$query = [
+					'type'  => 'delete',
+					'table' => 'users',
+					'where' => ['type' => 'const', 'value' => 1],
+					'limit' => '10',
+					// string, nicht int
+				];
 
-                $this->expectException(QueryValidationException::class);
-                $this->expectExceptionMessage("LIMIT must be an integer.");
+				$this->expectException(QueryValidationException::class);
+				$this->expectExceptionMessage("LIMIT must be an integer.");
 
-                $validator->validate($query);
-        }
+				$validator->validate($query);
+		}
 
-        public function testIntegerLimitIsAccepted(): void {
-                $validator = new DeleteQueryValidator();
+		public function testIntegerLimitIsAccepted(): void {
+				$validator = new DeleteQueryValidator();
 
-                $query = [
-                        'type'  => 'delete',
-                        'table' => 'users',
-                        'where' => ['type' => 'const', 'value' => 1],
-                        'limit' => 10,
-                ];
+				$query = [
+					'type'  => 'delete',
+					'table' => 'users',
+					'where' => ['type' => 'const', 'value' => 1],
+					'limit' => 10,
+				];
 
-                // Erwartung: keine Exception
-                $validator->validate($query);
-                $this->expectNotToPerformAssertions();
-        }
+				// Erwartung: keine Exception
+				$validator->validate($query);
+				$this->expectNotToPerformAssertions();
+		}
 }

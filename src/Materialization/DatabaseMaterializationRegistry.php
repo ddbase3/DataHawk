@@ -9,7 +9,7 @@
  * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -361,7 +361,11 @@ class DatabaseMaterializationRegistry implements IMaterializationRegistry, IMate
 		);
 	}
 
-	private function resolveInsertedRunId(MaterializationManifest $manifest, string $physicalTable, string $generation): int {
+	private function resolveInsertedRunId(
+		MaterializationManifest $manifest,
+		string $physicalTable,
+		string $generation
+	): int {
 		$insertId = $this->database->insertId();
 		if (is_numeric($insertId) && (int)$insertId > 0) {
 			return (int)$insertId;

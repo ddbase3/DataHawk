@@ -3,12 +3,13 @@
 /***********************************************************************
  * This file is part of DataHawk for BASE3 Framework.
  *
- * DataHawk extends BASE3 with schema-driven reporting and data queries.
- * Structured query definitions compile to backend-specific statements.
- * Execution uses the shared BASE3 database and resource contracts.
+ * DataHawk extends the BASE3 framework with a schema-driven query
+ * engine for reporting and data access. Queries are defined as
+ * structured JSON arrays, compiled into SQL, and executed through
+ * the BASE3 IDatabase abstraction.
  *
  * Developed by Daniel Dahme
- * Licensed under GPL-3.0
+ * Licensed under GPL-3.0-or-later
  * https://www.gnu.org/licenses/gpl-3.0.en.html
  *
  * https://base3.de/v/datahawk
@@ -42,8 +43,14 @@ final class DatabaseMaterializationRegistryTest extends TestCase {
 
 		self::assertSame(1, $database->connectCalls);
 		self::assertCount(2, $database->nonQueries);
-		self::assertStringContainsString('CREATE TABLE IF NOT EXISTS `base3_mat_registry`', $database->nonQueries[0]);
-		self::assertStringContainsString('CREATE TABLE IF NOT EXISTS `base3_mat_run`', $database->nonQueries[1]);
+		self::assertStringContainsString(
+			'CREATE TABLE IF NOT EXISTS `base3_mat_registry`',
+			$database->nonQueries[0]
+		);
+		self::assertStringContainsString(
+			'CREATE TABLE IF NOT EXISTS `base3_mat_run`',
+			$database->nonQueries[1]
+		);
 	}
 
 	public function testMissingCurrentGenerationReturnsNull(): void {
@@ -57,11 +64,21 @@ final class DatabaseMaterializationRegistryTest extends TestCase {
 	public function testConvertsPublishedRegistryRowToGenerationDto(): void {
 		$database = new DataHawkDatabaseFixture();
 		$database->singleRow = [
-			'schema_name' => 'reports', 'logical_table' => 'orders', 'physical_table' => 'base3_mat_orders_1',
-			'generation' => '1', 'schema_hash' => 'schema', 'query_hash' => 'query', 'row_count' => '17',
-			'status' => 'published', 'published_at' => '123', 'meta_json' => '{"mode":"full"}'
+			'schema_name' => 'reports',
+			'logical_table' => 'orders',
+			'physical_table' => 'base3_mat_orders_1',
+			'generation' => '1',
+			'schema_hash' => 'schema',
+			'query_hash' => 'query',
+			'row_count' => '17',
+			'status' => 'published',
+			'published_at' => '123',
+			'meta_json' => '{"mode":"full"}'
 		];
-		$generation = (new DatabaseMaterializationRegistry($database))->getCurrentGeneration('reports', 'orders');
+		$generation = (new DatabaseMaterializationRegistry($database))->getCurrentGeneration(
+			'reports',
+			'orders'
+		);
 		self::assertInstanceOf(MaterializationGeneration::class, $generation);
 		self::assertSame('base3_mat_orders_1', $generation->physicalTable);
 		self::assertSame(17, $generation->rowCount);
@@ -80,17 +97,43 @@ final class DatabaseMaterializationRegistryTest extends TestCase {
 	public function testListsGenerationRowsAndDecodesMetadata(): void {
 		$database = new DataHawkDatabaseFixture();
 		$database->multiRows = [
-			['schema_name' => 'reports', 'logical_table' => 'orders', 'physical_table' => 'base3_mat_orders_2', 'generation' => '2'],
-			['schema_name' => 'reports', 'logical_table' => 'orders', 'physical_table' => 'base3_mat_orders_1', 'generation' => '1']
+			[
+				'schema_name' => 'reports',
+				'logical_table' => 'orders',
+				'physical_table' => 'base3_mat_orders_2',
+				'generation' => '2'
+			],
+			[
+				'schema_name' => 'reports',
+				'logical_table' => 'orders',
+				'physical_table' => 'base3_mat_orders_1',
+				'generation' => '1'
+			]
 		];
 		$generations = (new DatabaseMaterializationRegistry($database))->listGenerations('reports', 'orders');
-		self::assertSame(['2', '1'], array_map(fn(MaterializationGeneration $generation) => $generation->generation, $generations));
+		self::assertSame(
+			[
+				'2',
+				'1'
+			],
+			array_map(
+				fn(MaterializationGeneration $generation) => $generation->generation,
+				$generations
+			)
+		);
 		self::assertStringContainsString('ORDER BY published_at DESC', $database->queries[0]);
 	}
 
 	public function testPublishFirstWithdrawsCurrentGenerationForSameLogicalTable(): void {
 		$database = new DataHawkDatabaseFixture();
-		$generation = new MaterializationGeneration('reports', 'orders', 'base3_mat_orders_2', '2', rowCount: 20, meta: ['source' => 'manual']);
+		$generation = new MaterializationGeneration(
+			'reports',
+			'orders',
+			'base3_mat_orders_2',
+			'2',
+			rowCount: 20,
+			meta: ['source' => 'manual']
+		);
 		(new DatabaseMaterializationRegistry($database))->publishGeneration($generation);
 
 		self::assertCount(4, $database->nonQueries);
@@ -104,7 +147,12 @@ final class DatabaseMaterializationRegistryTest extends TestCase {
 		$database = new DataHawkDatabaseFixture();
 		$database->insertIdValue = 73;
 		$manifest = new MaterializationManifest('orders', targetSchema: 'reports', logicalTable: 'orders');
-		$runId = (new DatabaseMaterializationRegistry($database))->startRun($manifest, 'base3_mat_orders_2', '2', 'full');
+		$runId = (new DatabaseMaterializationRegistry($database))->startRun(
+			$manifest,
+			'base3_mat_orders_2',
+			'2',
+			'full'
+		);
 
 		self::assertSame(73, $runId);
 		self::assertStringContainsString('Superseded by a newer materialization run', $database->nonQueries[2]);
@@ -117,7 +165,12 @@ final class DatabaseMaterializationRegistryTest extends TestCase {
 		$database->insertIdValue = 0;
 		$database->singleRow = ['id' => 91];
 		$manifest = new MaterializationManifest('orders', targetSchema: 'reports', logicalTable: 'orders');
-		$runId = (new DatabaseMaterializationRegistry($database))->startRun($manifest, 'base3_mat_orders_2', '2', 'full');
+		$runId = (new DatabaseMaterializationRegistry($database))->startRun(
+			$manifest,
+			'base3_mat_orders_2',
+			'2',
+			'full'
+		);
 
 		self::assertSame(91, $runId);
 		self::assertStringContainsString('ORDER BY id DESC LIMIT 1', $database->queries[0]);
@@ -125,7 +178,13 @@ final class DatabaseMaterializationRegistryTest extends TestCase {
 
 	public function testFinishingFailedRunPersistsFailureAndNullRows(): void {
 		$database = new DataHawkDatabaseFixture();
-		(new DatabaseMaterializationRegistry($database))->finishRun(9, false, 'failed', null, ['reason' => 'test']);
+		(new DatabaseMaterializationRegistry($database))->finishRun(
+			9,
+			false,
+			'failed',
+			null,
+			['reason' => 'test']
+		);
 
 		self::assertStringContainsString("status = 'failed'", $database->nonQueries[2]);
 		self::assertStringContainsString('row_count = NULL', $database->nonQueries[2]);
@@ -135,15 +194,33 @@ final class DatabaseMaterializationRegistryTest extends TestCase {
 	public function testCleanupPreservesCurrentRegistryRowsAndRunningJobs(): void {
 		$database = new DataHawkDatabaseFixture();
 		$database->onMultiQuery = static function(string $sql): array {
-			if(str_starts_with($sql, 'SHOW TABLES')) return [['Tables_in_database' => 'base3_mat_orders_1']];
+			if(str_starts_with(
+				$sql,
+				'SHOW TABLES'
+			)) return [['Tables_in_database' => 'base3_mat_orders_1']];
 			if(str_contains($sql, 'FROM `base3_mat_registry`')) return [
 				['id' => 1, 'physical_table' => 'base3_mat_orders_1', 'is_current' => 1],
 				['id' => 2, 'physical_table' => 'base3_mat_missing_1', 'is_current' => 0]
 			];
 			return [
-				['id' => 10, 'manifest_id' => 'orders', 'schema_name' => 'reports', 'status' => 'success'],
-				['id' => 11, 'manifest_id' => 'orders', 'schema_name' => 'reports', 'status' => 'success'],
-				['id' => 12, 'manifest_id' => 'orders', 'schema_name' => 'reports', 'status' => 'running']
+				[
+					'id' => 10,
+					'manifest_id' => 'orders',
+					'schema_name' => 'reports',
+					'status' => 'success'
+				],
+				[
+					'id' => 11,
+					'manifest_id' => 'orders',
+					'schema_name' => 'reports',
+					'status' => 'success'
+				],
+				[
+					'id' => 12,
+					'manifest_id' => 'orders',
+					'schema_name' => 'reports',
+					'status' => 'running'
+				]
 			];
 		};
 		$report = (new DatabaseMaterializationRegistry($database))->cleanupHistory(1);
