@@ -38,6 +38,8 @@ final class DataHawkDatabaseFixture implements IDatabase {
 	public ?\Closure $onWrite = null;
 	private array $returnRows = [];
 	private array $returnList = [];
+	public function withConnectionScope(callable $work): mixed { return $work(); }
+
 
 	public function connect(): void {
 		$this->connectCalls++;
